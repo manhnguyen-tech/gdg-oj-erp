@@ -601,7 +601,8 @@ def rollcall(request, pk):
                 lesson.save(update_fields=["version", "roll_started"])
                 messages.success(request, "Đã lưu điểm danh và cập nhật học phí.")
                 return redirect("rollcall", pk=pk)
-    return render(request, "rollcall.html", {"title": "Điểm danh", "lesson": lesson, "marks": marks,
+    sent = set(lesson.feedback.filter(published_at__isnull=False).values_list("student_id", flat=True))
+    return render(request, "rollcall.html", {"title": "Điểm danh", "lesson": lesson, "marks": marks, "sent": sent,
                   "choices": Attendance.CHOICES, "can_edit": can_edit, "error": error, "closed": closed,
                   "can_manage": request.user.is_superuser or role(request.user) == TUTOR and lesson.classroom.tutor_id == request.user.person.pk},
                   status=409 if error else 200)

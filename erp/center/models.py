@@ -202,6 +202,26 @@ class LessonContest(models.Model):
             models.UniqueConstraint(fields=["lesson", "category", "contest_id"], name="unique_lesson_category_contest_id"),
         ]
 
+class LessonFeedback(models.Model):
+    """Tutor feedback for one student after one lesson. AI may draft it; only the tutor publishes it."""
+    lesson = models.ForeignKey(Lesson, on_delete=models.CASCADE, related_name="feedback")
+    student = models.ForeignKey(Person, on_delete=models.CASCADE, related_name="lesson_feedback")
+    author = models.ForeignKey(User, on_delete=models.PROTECT)
+    achievement = models.CharField("Con đã làm được gì?", max_length=240, blank=True)
+    difficulty = models.CharField("Con còn vướng ở đâu?", max_length=240, blank=True)
+    next_step = models.CharField("Trước buổi tới, con cần làm gì?", max_length=240, blank=True)
+    tutor_note = models.TextField("Nhận xét thêm", max_length=2000, blank=True)
+    # The six criteria the draft was based on, as shown to the tutor.
+    evidence = models.JSONField(default=dict, blank=True)
+    ai_used = models.BooleanField(default=False)
+    updated_at = models.DateTimeField(auto_now=True)
+    published_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-lesson__date", "-lesson__start", "-pk"]
+        constraints = [models.UniqueConstraint(fields=["lesson", "student"], name="unique_lesson_feedback")]
+
+
 class MonthlyFeedback(models.Model):
     student = models.ForeignKey(Person, on_delete=models.CASCADE, related_name="monthly_feedback")
     author = models.ForeignKey(User, on_delete=models.PROTECT)

@@ -13,7 +13,7 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 
 from .access import allow, students_for
-from .models import Attendance, Classroom, Lesson, LessonContest, MonthlyFeedback, Person, BillingMonth, PARENT, STUDENT, TUTOR
+from .models import Attendance, Classroom, Lesson, LessonContest, LessonFeedback, MonthlyFeedback, Person, BillingMonth, PARENT, STUDENT, TUTOR
 from .billing import ledger
 from .oj import OJError, read_object
 
@@ -242,6 +242,11 @@ def next_lesson_for(student, now):
     ).order_by("date", "start", "pk").first()
 
 
+def published_lesson_feedback(student):
+    return LessonFeedback.objects.filter(student=student, published_at__isnull=False).select_related(
+        "lesson__classroom", "author__person")
+
+
 @never_cache
 def parent_dashboard(request):
     children = list(students_for(request.user).order_by("name", "pk"))
@@ -272,6 +277,7 @@ def parent_dashboard(request):
     ).order_by("-month", "-pk")
     feedback_month = written_feedback.values_list("month", flat=True).first()
     context.update(
+        lesson_feedback=published_lesson_feedback(student).first(),
         classes=current_classes(student, today), next_lesson=next_lesson_for(student, now),
         recent_start=recent_start, today=today, totals=totals,
         recent_marks=marks.select_related("lesson__classroom").order_by("-lesson__date", "-lesson__start", "-pk")[:3],
@@ -331,6 +337,10 @@ def report(request, pk):
     feedback = list(student.monthly_feedback.filter(month=end.replace(day=1)).select_related("author__person").order_by("pk"))
     context["feedback"] = sorted(feedback, key=lambda item: not item.achievement)
     context["has_summary"] = any(item.achievement for item in feedback)
+    lesson_feedback = published_lesson_feedback(student).filter(lesson__date__lte=end)
+    if start:
+        lesson_feedback = lesson_feedback.filter(lesson__date__gte=start)
+    context["lesson_feedback"] = lesson_feedback[:10]
     if "message" in context:
         return render(request, "practice.html", context)
     account = getattr(student, "oj_account", None)

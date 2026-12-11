@@ -3,7 +3,9 @@ import secrets
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-STATE = Path(os.environ.get("GDG_ERP_STATE", BASE_DIR.parent / ".local" / "erp"))
+# Local secrets such as GEMINI_API_KEY. Git ignores this file; see .env.example for the keys.
+ENV_FILE = BASE_DIR.parent / ".env"
+STATE =Path(os.environ.get("GDG_ERP_STATE", BASE_DIR.parent / ".local" / "erp"))
 STATE.mkdir(parents=True, exist_ok=True)
 secret_path = STATE / "session.key"
 if not secret_path.exists():

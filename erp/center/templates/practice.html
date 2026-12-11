@@ -42,6 +42,22 @@
       {% endfor %}
       {% if role == 'admin' %}<a href="{% url 'feedback_edit' student.pk %}?month={{ feedback_month|date:'Y-m' }}">Viết nhận xét</a>{% endif %}
     </section>
+    {% if lesson_feedback %}
+    <section class="feedback-summary" aria-labelledby="lesson-feedback-title">
+      <h2 id="lesson-feedback-title">Nhận xét sau từng buổi</h2>
+      {% for item in lesson_feedback %}
+      <details class="practice-info"{% if forloop.first %} open{% endif %}>
+        <summary>Buổi {{ item.lesson.date|date:"d/m/Y" }} · {{ item.lesson.classroom.name }} · {{ item.author.person.name|default:"Trung tâm" }}</summary>
+        <dl class="feedback-lines">
+          <div><dt>Con đã làm được gì?</dt><dd>{{ item.achievement }}</dd></div>
+          <div><dt>Con còn vướng ở đâu?</dt><dd>{{ item.difficulty }}</dd></div>
+          <div><dt>Trước buổi tới, con cần làm gì?</dt><dd>{{ item.next_step }}</dd></div>
+        </dl>
+        {% if item.tutor_note %}<p class="tutor-note">{{ item.tutor_note|linebreaksbr }}</p>{% endif %}
+      </details>
+      {% endfor %}
+    </section>
+    {% endif %}
     {% for class in classes %}
     <div class="practice-class"><div><small>Lớp đang theo học</small><strong>{{ class.name }}</strong></div>
       <div class="practice-tenure"><small>Đã theo học</small><strong>{{ class.days }} ngày</strong></div></div>

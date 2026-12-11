@@ -31,6 +31,16 @@ Trong **Học sinh → Báo cáo học tập**, phụ huynh chọn tuần, thán
 
 Để lấy lịch sử lượt nộp của contest riêng tư, tài khoản đọc của lớp cần có cả quyền **View contest scoreboard** và **View contest submissions** trên contest tương ứng. Báo cáo báo thiếu dữ liệu nếu OJ chưa cho phép đọc contest của lớp.
 
+## Nhận xét sau buổi học
+
+Sau khi điểm danh, gia sư phụ trách hoặc quản trị viên chọn **Viết nhận xét** cạnh tên học sinh trên trang buổi học. Trang nhận xét hiển thị sáu tiêu chí, gồm hoàn thành bài về nhà, tần suất luyện tập, tiến bộ theo thời gian, điểm danh, điểm contest OJ và nhận xét cũ. Mỗi tiêu chí có mức đánh giá và số liệu lấy từ ERP và OJ.
+
+1. Bấm **Gợi ý bằng Gemini** để nhận bản nháp ba dòng và nhận xét thêm. ERP gửi bảng số liệu và đoạn tương ứng trong [bộ tiêu chí](center/feedback_rubric.md) sang Gemini. Họ tên học sinh được thay bằng "con". Số điện thoại và email không được gửi.
+2. Sửa bản nháp. **Lưu nháp** giữ nội dung mà phụ huynh chưa xem được. **Gửi phụ huynh** công bố nhận xét lên trang **Theo dõi con** và báo cáo học tập. Gemini không tự gửi nhận xét.
+3. Khi OJ chưa kết nối hoặc học sinh chưa ghép tài khoản, các tiêu chí luyện bài ghi "Chưa có dữ liệu" và bản nháp bỏ qua phần đó.
+
+Để cấu hình khóa Gemini, chép [`.env.example`](../.env.example) thành `.env` ở thư mục gốc dự án rồi dán khóa vào dòng `GEMINI_API_KEY=`. Git bỏ qua tệp `.env`. ERP đọc lại tệp này mỗi lần cần dùng khóa, nên không phải khởi động lại sau khi sửa. Biến môi trường cùng tên được ưu tiên hơn tệp `.env`. Từ giữa năm 2026, khóa mới của AI Studio bắt đầu bằng `AQ.` và có dấu chấm. Hãy chép bằng nút sao chép và không để ký tự thừa phía trước. Đổi mô hình bằng `GDG_GEMINI_MODEL`, mặc định là `gemini-3.5-flash`. Khi chưa có khóa, gia sư vẫn tự viết và gửi nhận xét. Nhóm chỉnh ngưỡng diễn đạt và câu mẫu của từng mức trong `center/feedback_rubric.md`. Giữ nguyên mã tiêu chí sau `##` và mã mức sau `###`.
+
 ## Từ hồ sơ đến học phí
 
 1. Vào **Gia sư**, **Phụ huynh** và **Học sinh** để tạo hồ sơ. Trang chi tiết học sinh có lịch sử ghi danh, điểm danh và giao dịch theo quyền truy cập. Quản trị viên có thể liên kết học sinh từ hồ sơ phụ huynh.
