@@ -3,8 +3,8 @@ from pathlib import Path
 SECRET_KEY = Path('/etc/gdg-oj/site.key').read_text().strip()
 DEBUG = False
 ALLOWED_HOSTS = ['127.0.0.1', 'localhost']
-SITE_NAME = 'GDG OJ'
-SITE_LONG_NAME = 'GDG Online Judge'
+SITE_NAME = 'GDGoc OJ'
+SITE_LONG_NAME = 'GDGoc OJ'
 TIME_ZONE = DEFAULT_USER_TIME_ZONE = 'Asia/Ho_Chi_Minh'
 LANGUAGE_CODE = 'vi'
 DEFAULT_USER_LANGUAGE = 'PY3'

@@ -1,10 +1,23 @@
 {% extends "base.html" %}
-{% block page_styles %}<link rel="stylesheet" href="/assets/practice.css">{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="/assets/practice.css?v=2">{% endblock %}
 {% block content %}
 <div class="practice-report">
   <a class="back" href="{% url 'person_profile' 'students' student.pk %}">← Hồ sơ học sinh</a>
-  <header class="panel practice-student">
-    <div><p>Báo cáo học tập</p><h1>{{ student.name }}</h1></div>
+  <header class="panel practice-student" data-glass-reflection>
+    <div class="practice-masthead">
+      <div class="practice-identity">
+        <p>Báo cáo học tập</p>
+        <h1>{{ student.name }}</h1>
+      </div>
+      <div class="gdg-brand-art gdg-brand-art--report" aria-hidden="true">
+        <span class="gdg-art-pixels"></span>
+        <span class="gdg-art-tile">{% include "icon.html" with icon="document" %}</span>
+        <span class="gdg-art-ring"></span>
+        <span class="gdg-art-window">
+          <span class="gdg-art-line"></span><span class="gdg-art-line"></span><span class="gdg-art-line"></span>
+        </span>
+      </div>
+    </div>
     <section class="feedback-summary" aria-labelledby="feedback-title">
       <h2 id="feedback-title">Nhận xét tháng {{ feedback_month|date:"m/Y" }}</h2>
       {% if not has_summary %}
@@ -41,7 +54,7 @@
       <div class="practice-tenure"><small>Đã theo học</small><strong>{{ class.days }} ngày</strong></div></div>
     {% empty %}<p>Chưa ghi nhận lớp đang theo học.</p>{% endfor %}
   </header>
-  <section class="panel practice-card" aria-labelledby="practice-title">
+  <section class="panel practice-card" aria-labelledby="practice-title" data-glass-reflection>
     <h2 id="practice-title">Con luyện bài thế nào?</h2>
     <form method="get" class="practice-controls" novalidate>
       <input type="hidden" name="filters" value="1">

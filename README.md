@@ -1,6 +1,8 @@
-# GDG OJ và GDG ERP
+# GDGoc OJ và GDG ERP
 
 Repo chứa mã nguồn của hai website, kho bài và bộ test chấm, cùng [bản sao đã mã hóa của hai cơ sở dữ liệu](database/README.md). `AGENTS.md` và [ngữ cảnh dự án](docs/PROJECT_CONTEXT.md) giúp Codex ở máy mới tiếp tục các quyết định kỹ thuật và nghiệp vụ đã ghi lại.
+
+[Quy chuẩn nhận diện dùng chung](docs/BRAND_GUIDELINES.md) ghi cách dùng logo, màu, kiểu chữ, Liquid Glass và họa tiết trên website, slide và ấn phẩm sự kiện.
 
 ## Mở dự án trong Codex ở máy khác
 

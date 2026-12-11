@@ -11,7 +11,7 @@ for filename in ('home.html', 'gdg-register.html', 'site-logo-fragment.html', 'c
     copyfile(src / filename, site / 'templates' / filename)
 for filename in ('gdg.css', 'gdg.js', 'gdg.svg'):
     copyfile(src / filename, site / 'resources' / filename)
-for filename in ('gdg-mark.svg', 'icons.svg', 'archivo.css', 'archivo-vi.woff2',
+for filename in ('gdg-mark.svg', 'icons.svg', 'gdg-theme.css', 'gdg-glass.js', 'archivo.css', 'archivo-vi.woff2',
                  'archivo-latin.woff2', 'archivo-latin-ext.woff2', 'LICENSE-Archivo.txt', 'LICENSE-Lucide.txt'):
     copyfile(src.parent / 'erp/assets' / filename, site / 'resources' / filename)
 copyfile(src / 'login.html', site / 'templates/registration/login.html')
@@ -99,12 +99,13 @@ for legacy in ('<link rel="stylesheet" href="{{ static(\'gdg.css\') }}">\n',
                '    <link rel="stylesheet" href="{{ static(\'gdg-theme.css\') }}">\n',
                '<a class="gdg-mobile" href="{{ url(\'home\') }}">{% include "site-logo-fragment.html" %}</a>\n        '):
     markup = markup.replace(legacy, '')
-for filename, version in (('gdg.css', 5), ('gdg.js', 2)):
+for filename, version in (('gdg.css', 7), ('gdg-theme.css', 2), ('gdg.js', 2)):
     asset = f"{{{{ static('{filename}') }}}}"
     markup = re.sub(re.escape(asset) + r'\?v=\d+', f'{asset}?v={version}', markup)
-markup = re.sub(r'(<meta name="theme-color" content=")[^"]+', r'\g<1>#f7f8fa', markup)
+markup = re.sub(r'(<meta name="theme-color" content=")[^"]+', r'\g<1>#f5f7fb', markup)
 markup = markup.replace('class="gdg-brand" href="{{ url(\'home\') }}">',
-                        'class="gdg-brand" href="{{ url(\'home\') }}" aria-label="GDG OJ">')
+                        'class="gdg-brand" href="{{ url(\'home\') }}" aria-label="GDGoc OJ">')
+markup = markup.replace('aria-label="GDG OJ"', 'aria-label="GDGoc OJ"')
 
 theme_start = '        {# TODO: once dark mode support is better, enable for all users by deleting the else branch #}'
 if theme_start in markup:
@@ -121,7 +122,7 @@ changes = [
     {% block media %}{% endblock %}'''),
     ('</head>', '''
     <link rel="stylesheet" href="{{ static('archivo.css') }}">
-    <link rel="stylesheet" href="{{ static('gdg.css') }}?v=5">
+    <link rel="stylesheet" href="{{ static('gdg.css') }}?v=7">
     <script src="{{ static('gdg.js') }}?v=2"></script>
 </head>'''),
     ('in mptt_tree(nav_bar) recursive', "in mptt_tree(nav_bar) if node.key != 'about' recursive"),
@@ -136,7 +137,7 @@ changes = [
      '''<button id="gdg-menu-toggle" type="button" aria-label="Menu" aria-expanded="false" aria-controls="nav-list">
             <svg class="gdg-icon" aria-hidden="true"><use href="{{ static('icons.svg') }}#menu"></use></svg>
         </button>
-        <a class="gdg-brand" href="{{ url('home') }}" aria-label="GDG OJ">{% include "site-logo-fragment.html" %}</a>
+        <a class="gdg-brand" href="{{ url('home') }}" aria-label="GDGoc OJ">{% include "site-logo-fragment.html" %}</a>
         <ul id="nav-list">'''),
     ('''active{% endif %}">
                         {{ {''', '''active{% endif %}"{% if node.key in nav_tab %} aria-current="page"{% endif %}>
@@ -152,6 +153,17 @@ for before, after in changes:
         if markup.count(before) != 1:
             raise ValueError(before)
         markup = markup.replace(before, after)
+
+theme_assets = (
+    '''    <link rel="stylesheet" href="{{ static('gdg-theme.css') }}?v=2">''',
+    '''    <script src="{{ static('gdg-glass.js') }}" defer></script>''',
+)
+missing_theme_assets = [tag for tag in theme_assets if tag not in markup]
+if missing_theme_assets:
+    css_link = '''    <link rel="stylesheet" href="{{ static('archivo.css') }}">'''
+    if markup.count(css_link) != 1:
+        raise ValueError(css_link)
+    markup = markup.replace(css_link, '\n'.join([*missing_theme_assets, css_link]))
 
 # Keep the timer in view without letting a saved position cover the editor or heading.
 timer_script = '    {% if request.in_contest %}\n        <script>$(function () {'

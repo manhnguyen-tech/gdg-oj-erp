@@ -1,6 +1,18 @@
-.practice-report { max-width: 860px; margin: 0 auto; }
-.practice-student { margin-top: 12px; padding: 18px 24px; display: grid; gap: 14px; }
-.practice-student h1 { font-size: clamp(21px, 3vw, 29px); }
+.practice-report { max-width: 960px; margin: 0 auto; }
+.practice-student { margin-top: 12px; padding: clamp(16px, 3vw, 25px); display: grid; gap: 20px; }
+.practice-masthead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(120px, 27%);
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px 14px clamp(14px, 2.5vw, 24px);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--card);
+}
+.practice-masthead .gdg-brand-art { max-width: 195px; justify-self: end; }
+.practice-student .practice-identity p { color: var(--primary); font-size: .9375rem; font-weight: 700; }
+.practice-student h1 { margin-top: 3px; font-size: clamp(22px, 4vw, 36px); line-height: 1.14; letter-spacing: -.035em; }
 .practice-student p, .practice-student small { color: var(--muted-foreground); }
 .practice-class { border-top: 1px solid var(--border); padding-top: 10px; display: flex; align-items: center; justify-content: space-between; gap: 15px; }
 .practice-class small, .practice-class strong { display: block; }
@@ -12,8 +24,7 @@
 .practice-range label { display: grid !important; gap: 3px; }
 .practice-range input { max-width: 100%; }
 @media (max-width: 600px) {
-  .practice-student { grid-template-columns: 1fr; padding: 16px; }
-  .practice-class { grid-column: 1; }
+  .practice-masthead { grid-template-columns: minmax(0, 1fr) 92px; gap: 8px; padding: 13px 9px 13px 12px; }
   .practice-controls .practice-period { flex-wrap: wrap; }
   .practice-period label span { padding-inline: 8px; }
 }
@@ -51,12 +62,24 @@
 .practice-info p + p { margin-top: 6px; }
 .practice-message { margin: 12px 0; color: var(--muted-foreground); }
 .feedback-summary { min-width: 0; overflow-wrap: anywhere; }
-.feedback-summary h2 { font-size: 18px; }
+.feedback-summary h2 { font-size: clamp(19px, 3vw, 23px); }
+.feedback-summary article + article { border-top: 1px solid var(--border); margin-top: 15px; padding-top: 5px; }
 .feedback-author, .feedback-summary .practice-dates { margin: 8px 0; font-size: 14px; color: var(--muted-foreground); }
-.feedback-lines { margin: 6px 0; }
-.feedback-lines > div { display: grid; grid-template-columns: minmax(155px, 31%) 1fr; gap: 12px; padding: 8px 0; }
-.feedback-lines > div + div { border-top: 1px solid var(--border); }
-.feedback-lines dt { font-weight: 650; }
+.feedback-lines { display: grid; gap: 7px; margin: 10px 0 0; }
+.feedback-lines > div {
+  --feedback-accent: var(--success);
+  display: grid;
+  grid-template-columns: minmax(155px, 31%) minmax(0, 1fr);
+  gap: 12px;
+  padding: 11px 13px;
+  border-inline-start: 3px solid var(--feedback-accent);
+  border-radius: 8px;
+  background: var(--secondary);
+  background: color-mix(in srgb, var(--feedback-accent) 6%, var(--card));
+}
+.feedback-lines > div:nth-child(2) { --feedback-accent: var(--warning); }
+.feedback-lines > div:nth-child(3) { --feedback-accent: var(--primary); }
+.feedback-lines dt { color: var(--feedback-accent); font-weight: 700; }
 .feedback-lines dd { margin: 0; }
 .feedback-summary .tutor-note { color: var(--foreground); }
 @media (max-width: 600px) {

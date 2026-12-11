@@ -32,3 +32,9 @@ GDG là demo hackathon kết hợp một hệ thống chấm bài lập trình v
 - Sau khi sửa giao diện dùng chung, kiểm tra cả OJ và ERP trên desktop và mobile. OJ đồng bộ file trong `ui/` vào DMOJ qua `ui/install.py`. Bản Debian đang chạy và checkout có thể ở các trạng thái khác nhau, nên đối chiếu trước khi kết luận một thay đổi đã được triển khai.
 - Snapshot bàn giao ngày 10/12/2026 lấy từ SQLite ERP tại workspace và MariaDB OJ trong máy ảo GDG. Dữ liệu riêng tư và quyền truy cập của môi trường mới cần được cấu hình lại theo [hướng dẫn khôi phục](../database/README.md).
 - Đến thời điểm bàn giao, quy trình cài được thiết kế cho Debian 12 chuyên dụng. Chọn VPS, đưa ra Internet hay gắn tên miền là các công việc riêng.
+
+## Bộ nhận diện GDGoc OJ và GDG ERP
+
+- Xem [quy chuẩn nhận diện](BRAND_GUIDELINES.md) để dùng chung logo, màu, kiểu chữ, họa tiết và mẫu bố cục cho web và slide. [Theme dùng chung](../erp/assets/gdg-theme.css) chứa các giá trị triển khai. ERP nạp trực tiếp qua `erp.css` và `ui/install.py` đồng bộ theme sang DMOJ.
+- Trang chủ OJ dùng khối mã và terminal kính. Báo cáo phụ huynh dùng minh họa tài liệu và ba hàng nhận xét có nhãn chữ. Hai minh họa dùng cùng CSS. Các biểu mẫu, quyền xem, khoảng thời gian và dữ liệu báo cáo tiếp tục dùng luồng hiện có.
+- Đã kiểm tra trang tổng quan dựng từ mẫu DMOJ và báo cáo phụ huynh trên Windows với dữ liệu thử nghiệm ở desktop và chiều rộng 390 px. Kiểm tra chế độ sáng/tối, điều hướng tới kho bài mẫu và đổi kỳ báo cáo. Bộ cài UI chạy lặp thành công trên commit DMOJ đã ghim cho cả cài mới và nâng cấp từ `origin/main`. Cả 30 kiểm thử ERP đạt. Bộ chấm DMOJ cần xác minh trên môi trường Debian.

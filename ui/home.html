@@ -2,20 +2,34 @@
 {% block title_row %}{% endblock %}
 {% block title_ruler %}{% endblock %}
 {% block body %}
-<div class="gdg-entry">
+<div class="gdg-overview">
   {% include "gdg-entry-hero.html" %}
-  <section class="gdg-card gdg-home-card" aria-labelledby="gdg-start-title">
+  <section class="gdg-practice" aria-labelledby="gdg-practice-title" data-glass-reflection>
+    <div class="gdg-practice-copy">
+      <h2 id="gdg-practice-title">Luyện thuật toán</h2>
+      <p>Chọn bài theo chủ đề hoặc độ khó.</p>
+      <a class="gdg-practice-action" href="{{ url('problem_list') }}">Mở kho bài tập</a>
+    </div>
+    <div class="gdg-brand-art" aria-hidden="true">
+      <span class="gdg-art-pixels"></span>
+      <span class="gdg-art-tile">&lt;/&gt;</span>
+      <span class="gdg-art-ring"></span>
+      <span class="gdg-art-window">
+        <span class="gdg-art-lights"><i></i><i></i><i></i></span>
+        <span class="gdg-art-line"></span><span class="gdg-art-line"></span><span class="gdg-art-line"></span>
+      </span>
+    </div>
+  </section>
+  <section class="gdg-home-card" aria-labelledby="gdg-start-title">
     <h2 id="gdg-start-title">Bắt đầu luyện tập</h2>
     <ul>
-      {% for route, section, icon, title, description in [
-        ('problem_list', 'problems', 'book', 'Kho bài tập', 'Tìm bài theo chủ đề và độ khó.'),
-        ('contest_list', 'contests', 'calendar', 'Kỳ thi', 'Xem lịch thi và bảng xếp hạng.'),
-        ('all_submissions', 'submissions', 'document', 'Bài nộp', 'Theo dõi kết quả chấm bài.')
+      {% for route, icon, title, description in [
+        ('contest_list', 'calendar', 'Kỳ thi', 'Xem lịch thi và bảng xếp hạng.'),
+        ('all_submissions', 'document', 'Bài nộp', 'Theo dõi kết quả chấm bài.')
       ] %}
-      <li><a href="{{ url(route) }}" class="gdg-home-link gdg-home-link--{{ section }}">
+      <li><a href="{{ url(route) }}" class="gdg-home-link">
         <span class="gdg-link-icon"><svg class="gdg-icon" aria-hidden="true"><use href="{{ static('icons.svg') }}#{{ icon }}"></use></svg></span>
         <span><strong>{{ title }}</strong><small>{{ description }}</small></span>
-        <svg class="gdg-icon gdg-link-arrow" aria-hidden="true"><use href="{{ static('icons.svg') }}#right"></use></svg>
       </a></li>
       {% endfor %}
     </ul>

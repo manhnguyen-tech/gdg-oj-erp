@@ -3,13 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#f4f7ff">
+  <meta name="theme-color" content="#f5f7fb">
   <title>{{ title|default:"Đăng nhập" }} · GDG ERP</title>
   <link rel="icon" href="/assets/gdg-mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/archivo.css">
-  <link rel="stylesheet" href="/assets/erp.css?v=10">
+  <link rel="stylesheet" href="/assets/erp.css?v=12">
   {% block page_styles %}{% endblock %}
   <script src="/assets/portal.js?v=3"></script>
+  <script src="/assets/gdg-glass.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Đến nội dung</a>
@@ -20,7 +21,7 @@
         {% include "icon.html" with icon="menu" %}
       </button>
       {% endif %}
-      <a href="/" class="portal-brand" aria-label="GDG ERP"><img src="/assets/gdg-mark.svg" alt=""><span>GDG ERP</span></a>
+      <a href="/" class="portal-brand" aria-label="GDG ERP"><img src="/assets/gdg-mark.svg" alt=""><span>GDG <span class="portal-brand-accent">ERP</span></span></a>
       {% if user.is_authenticated %}{% include "navigation.html" with list_class="desktop-navigation" %}{% endif %}
       <div class="user-links">
         <button type="button" class="theme-switch" role="switch" aria-checked="false" aria-label="Chuyển đổi sáng/tối" data-theme-switch>
