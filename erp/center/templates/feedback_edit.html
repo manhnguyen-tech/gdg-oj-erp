@@ -28,6 +28,7 @@
       <td>{{ item.label }}</td><td><span class="badge">{{ item.level_label }}</span></td><td>{{ item.text }}</td>
     </tr>{% endfor %}</tbody>
   </table></div>
+  {% if evidence.documents %}<p><small>Tài liệu trung tâm gửi kèm: {% for item in evidence.documents %}{{ item.source }} › {{ item.heading }}{% if not forloop.last %}; {% endif %}{% endfor %}</small></p>{% endif %}
 </section>
 <p class="notice" role="status">Gemini đã điền bản nháp bên dưới. Hãy đọc và sửa cho đúng với con trước khi công bố.</p>
 {% endif %}

@@ -96,7 +96,7 @@ class LessonFeedbackTests(TestCase):
                                       author=self.tutor.user, achievement="Biết dùng if.", difficulty="Chưa quen for.",
                                       next_step="Làm bài 3.", published_at=timezone.now())
         criteria = self.evidence()
-        self.assertEqual(list(criteria), ["homework", "practice", "progress", "attendance", "contest", "history"])
+        self.assertEqual(list(criteria), ["homework", "practice", "progress", "attendance", "contest", "history", "class"])
         self.assertEqual((criteria["homework"]["level"], criteria["homework"]["done"]), ("ok", 3))
         self.assertEqual((criteria["practice"]["level"], criteria["practice"]["days"]), ("ok", 4))
         self.assertEqual((criteria["progress"]["level"], criteria["progress"]["solved_recent"]), ("good", 2))

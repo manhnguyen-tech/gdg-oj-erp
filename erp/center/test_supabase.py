@@ -87,3 +87,16 @@ class ImportFakeStudentsTests(TestCase):
     def test_postgres_housekeeping_is_a_no_op_on_sqlite(self):
         prepare_schema()
         lock_down_schema()
+
+
+class LocalErpPortTests(SimpleTestCase):
+    def test_refuses_to_start_a_second_server_on_a_busy_port(self):
+        import socket
+        from django.core.management import call_command
+        with socket.socket() as busy:
+            busy.bind(("127.0.0.1", 0))
+            busy.listen()
+            port = busy.getsockname()[1]
+            with self.assertRaises(CommandError) as caught:
+                call_command("localerp", "--port", str(port))
+        self.assertIn(f"Cổng {port} đang có một ERP khác chạy", str(caught.exception))

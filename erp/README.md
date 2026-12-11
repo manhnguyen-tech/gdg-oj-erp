@@ -82,7 +82,27 @@ Gói miễn phí của Gemini chỉ cho **20 lượt gọi mỗi ngày cho mỗi
 - chờ sang ngày;
 - bật thanh toán trong Google AI Studio.
 
-Hãy chạy ERP bằng `.\start-erp.ps1` trong một terminal bình thường. Khi chạy qua khung xem trước của ứng dụng Claude, các lượt gọi Gemini nhiều lần bị treo quá 30 giây, dù cùng code chạy từ terminal chỉ mất khoảng 3 giây. Nhóm chỉnh ngưỡng diễn đạt và câu mẫu của từng mức trong `center/feedback_rubric.md`. Giữ nguyên mã tiêu chí sau `##` và mã mức sau `###`.
+Hãy chạy ERP bằng `.\start-erp.ps1` trong một terminal bình thường. Mỗi cổng chỉ chạy một ERP. Nếu cổng đã có ERP khác, lệnh khởi động sẽ báo lỗi, vì trên Windows hai bản có thể cùng mở một cổng và trả lời lẫn lộn. Khi chạy qua khung xem trước của ứng dụng Claude, các lượt gọi Gemini nhiều lần bị treo quá 30 giây, dù cùng code chạy từ terminal chỉ mất khoảng 3 giây. Nhóm chỉnh ngưỡng diễn đạt và câu mẫu của từng mức trong `center/feedback_rubric.md`. Giữ nguyên mã tiêu chí sau `##` và mã mức sau `###`.
+
+## Tài liệu của trung tâm cho Gemini
+
+Thư mục [`center/knowledge/`](center/knowledge/) chứa tài liệu Markdown của trung tâm. Hiện có giáo trình mẫu của ba lớp (Python cơ bản, C++ nâng cao, Thuật toán thi HSG) và quy ước viết nhận xét. Cách viết:
+- Mỗi tệp mở đầu bằng một tiêu đề `#`, đó là tên tài liệu.
+- Mỗi mục là một tiêu đề `###`, ví dụ tên một bài học, chứa mục tiêu, lỗi thường gặp và việc nên luyện.
+
+Thêm tệp hay sửa nội dung xong là ERP dùng ngay, không cần khởi động lại.
+
+Mỗi lần gợi ý, cả ở trang nhận xét sau buổi học và trang nhận xét theo kỳ, ERP tìm trong thư mục này:
+- tối đa hai mục khớp với nội dung các buổi học, tên lớp và nhận xét cũ;
+- một mục hướng dẫn cho mỗi tiêu chí yếu, ví dụ "Khi con vắng học".
+
+Các mục này được gửi kèm cho Gemini và liệt kê dưới bảng dữ liệu để gia sư biết bản nháp dựa vào đâu. Việc tìm kiếm chạy trên máy: so khớp từ khóa (BM25), không phân biệt dấu tiếng Việt, không gọi API nên không tốn lượt Gemini.
+
+Ngoài sáu tiêu chí, ERP còn gửi thêm:
+- khối lớp và tên lớp của học sinh;
+- ghi chú điểm danh;
+- nội dung các buổi con vắng;
+- dòng **So với cả lớp**, chỉ gồm tỉ lệ có mặt và tỉ lệ bài contest đã thử của cả lớp, không nêu tên học sinh khác.
 
 ## Từ hồ sơ đến học phí
 

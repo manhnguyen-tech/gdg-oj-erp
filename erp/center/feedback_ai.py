@@ -17,6 +17,7 @@ from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 
 from .access import allow, lessons_for, marks_for
+from . import knowledge
 from .models import Attendance, Lesson, LessonFeedback, TUTOR, period_label
 from .oj import OJError
 from .practice import chart, student_activity
@@ -34,7 +35,10 @@ CRITERIA = {
     "attendance": "Điểm danh",
     "contest": "Điểm contest OJ",
     "history": "Nhận xét cũ của gia sư",
+    "class": "So với cả lớp",
 }
+# Criteria about the child's own work; when all of them are empty there is nothing to write about.
+OWN_CRITERIA = ("attendance", "contest", "homework", "practice", "progress")
 LEVELS = {"good": "Tốt", "ok": "Đạt", "weak": "Cần cố gắng", "has": "Có", "none": "Chưa có dữ liệu"}
 ALL_WORK = {"classwork", "homework", "independent"}
 LINES = ("achievement", "difficulty", "next_step")
@@ -62,8 +66,29 @@ def _attendance(lesson, student):
     level = _ratio_level(rate, 0.9, 0.7)
     if mark and mark.status != Attendance.PRESENT:
         level = "weak"
-    return {"level": level, "text": f"Buổi này: {current}. Có mặt {present}/{len(recent)} buổi gần nhất.",
+    note = f" Ghi chú điểm danh: {mark.note}." if mark and mark.note else ""
+    return {"level": level, "text": f"Buổi này: {current}. Có mặt {present}/{len(recent)} buổi gần nhất.{note}",
             "present": present, "total": len(recent)}
+
+
+def _attempted_share(rows, problems):
+    """Share of the contest's problems each participant tried, for the rows that are real results."""
+    return [sum(cell["attempts"] > 0 for cell in row["problems"]) / len(problems)
+            for row in rows if isinstance(row, dict) and problems]
+
+
+def _class_lesson(lesson, student):
+    """Class-wide numbers for this lesson (no other child is named)."""
+    marks = list(Attendance.objects.filter(lesson=lesson).exclude(status=Attendance.PENDING)
+                 .values_list("status", flat=True))
+    if len(marks) < 2:
+        return {"level": "none", "text": "Lớp chưa đủ học sinh để so sánh."}
+    text = f"Cả lớp có mặt {sum(status == Attendance.PRESENT for status in marks)}/{len(marks)} em ở buổi này"
+    shares = [share for link in lesson.oj_contests.filter(visible=True)
+              for share in _attempted_share(link.scores.values(), link.problems)]
+    if shares:
+        text += f"; trung bình mỗi em thử {sum(shares) / len(shares):.0%} số bài contest"
+    return {"level": "has", "text": text + "."}
 
 
 def _contest(lesson, student):
@@ -154,12 +179,37 @@ def collect_evidence(lesson, student, today=None):
     evidence = {
         "homework": oj["homework"], "practice": oj["practice"], "progress": oj["progress"],
         "attendance": _attendance(lesson, student), "contest": _contest(lesson, student),
-        "history": _history(lesson, student),
+        "history": _history(lesson, student), "class": _class_lesson(lesson, student),
     }
     for key, item in evidence.items():
         item["label"] = CRITERIA[key]
         item["level_label"] = LEVELS[item["level"]]
-    return {"criteria": evidence, "partial": partial}
+    profile = _profile(student, [lesson.classroom.name])
+    return {"criteria": evidence, "partial": partial, "profile": profile,
+            "documents": _documents([lesson.topic, lesson.classroom.name], evidence)}
+
+
+def _profile(student, class_names):
+    parts = [f"khối {student.grade}" if student.grade else "", "lớp " + ", ".join(class_names) if class_names else ""]
+    return "Học sinh " + ", ".join(part for part in parts if part) + "." if any(parts) else ""
+
+
+# The centre's advice to look up when a criterion is weak (or, for progress, good).
+WEAK_QUERY = {"attendance": "khi con vắng học", "homework": "khi con chưa làm bài về nhà",
+              "practice": "khi con chưa làm bài về nhà", "progress": "việc cần làm tiếp"}
+
+
+def _documents(terms, criteria):
+    """Retrieve the centre's documents: up to two for the lesson topics and class, then one piece of advice
+    for each weak spot. Kept apart so that topic chunks cannot crowd out the advice (seen 11/12/2026)."""
+    history = criteria["history"]["text"] if criteria["history"]["level"] != "none" else ""
+    found = knowledge.search(" ".join(term for term in [*terms, history] if term), limit=2)
+    advice = [WEAK_QUERY[key] for key, item in criteria.items() if key in WEAK_QUERY and item["level"] == "weak"]
+    if criteria.get("progress", {}).get("level") == "good":
+        advice.append("khi con tiến bộ")
+    for query in dict.fromkeys(advice):
+        found += [item for item in knowledge.search(query, limit=1) if item not in found]
+    return found[:4]
 
 
 # --- Feedback for a day, a week or a month (the "Nhận xét học tập" page) ---------------------------------------
@@ -171,6 +221,7 @@ PERIOD_CRITERIA = {
     "practice": "Tần suất luyện tập",
     "progress": "Tiến bộ so với kỳ trước",
     "history": "Nhận xét của gia sư",
+    "class": "So với cả lớp",
 }
 
 
@@ -192,8 +243,29 @@ def _period_attendance(student, start, last):
     topics = list(dict.fromkeys(mark.lesson.topic for mark in present if mark.lesson.topic))
     if topics:
         text += ". Nội dung các buổi con có mặt: " + ", ".join(topics)
+    missed = list(dict.fromkeys(mark.lesson.topic for mark in marked if mark.status != Attendance.PRESENT
+                                and mark.lesson.topic))
+    if missed:
+        text += ". Nội dung các buổi con vắng: " + ", ".join(missed)
+    notes = [f"{mark.lesson.date:%d/%m}: {mark.note}" for mark in marked if mark.note]
+    if notes:
+        text += ". Ghi chú điểm danh: " + "; ".join(notes)
     return {"level": _ratio_level(len(present) / len(marked), 0.9, 0.7), "text": text + ".",
-            "present": len(present), "total": len(marked)}
+            "present": len(present), "total": len(marked), "topics": topics + missed}
+
+
+def _class_period(student, start, last):
+    """Class-wide attendance in the period for the lessons this child was on the roll of (no names)."""
+    marks = Attendance.objects.filter(
+        lesson__in=Lesson.objects.filter(marks__student=student, cancelled_at__isnull=True,
+                                         date__range=(start, last)),
+    ).exclude(status=Attendance.PENDING)
+    others = marks.exclude(student=student)
+    if not others.exists():
+        return {"level": "none", "text": "Lớp chưa đủ học sinh để so sánh."}
+    rate = lambda rows: rows.filter(status=Attendance.PRESENT).count() / rows.count() if rows.count() else 0
+    return {"level": "has", "text": f"Trong kỳ, cả lớp có mặt {rate(marks):.0%} số lượt điểm danh; "
+                                    f"con có mặt {rate(marks.filter(student=student)):.0%}."}
 
 
 def _period_contests(student, start, last):
@@ -271,20 +343,28 @@ def collect_period_evidence(student, start, end, today=None):
     criteria = {
         "attendance": _period_attendance(student, start, last), "contest": _period_contests(student, start, last),
         "homework": oj["homework"], "practice": oj["practice"], "progress": oj["progress"],
-        "history": _period_history(student, start, last),
+        "history": _period_history(student, start, last), "class": _class_period(student, start, last),
     }
     for key, item in criteria.items():
         item["label"] = PERIOD_CRITERIA[key]
         item["level_label"] = LEVELS[item["level"]]
-    return {"criteria": criteria, "partial": partial, "start": start, "last": last}
+    classes = list(dict.fromkeys(Lesson.objects.filter(
+        marks__student=student, cancelled_at__isnull=True, date__range=(start, last),
+    ).order_by("date").values_list("classroom__name", flat=True)))
+    return {"criteria": criteria, "partial": partial, "start": start, "last": last,
+            "profile": _profile(student, classes),
+            "documents": _documents(criteria["attendance"].get("topics", []) + classes, criteria)}
 
 
 def build_period_prompt(student, period, evidence):
     start, last = evidence["start"], evidence["last"]
     lines = [f"Kỳ nhận xét: {period_label(period, start)}, số liệu từ {start:%d/%m} đến {last:%d/%m/%Y}."]
+    if evidence.get("profile"):
+        lines.append(evidence["profile"])
     # Without data, only say so: the reason ("not linked to OJ") is for the tutor, not advice for parents.
     lines += [f"- {item['label']}: không có dữ liệu, không nhắc tới." if item["level"] == "none" else
               f"- {item['label']} [{item['level_label']}]: {item['text']}" for item in evidence["criteria"].values()]
+    lines += _document_lines(evidence)
     if evidence["partial"]:
         lines.append("Lưu ý: dữ liệu OJ chưa đầy đủ, hãy viết thận trọng.")
     return _anonymize("\n".join(lines), student)
@@ -294,7 +374,7 @@ def draft_period(student, period, start, end):
     """Gemini draft for a day, week or month. Returns (draft, evidence); raises FeedbackError."""
     evidence = collect_period_evidence(student, start, end)
     # With nothing measured in the period, a draft can only be filler (seen 11/12/2026: "con đã nỗ lực ...").
-    if all(item["level"] == "none" for key, item in evidence["criteria"].items() if key != "history"):
+    if all(evidence["criteria"][key]["level"] == "none" for key in OWN_CRITERIA):
         raise FeedbackError("Kỳ này chưa có số liệu để Gemini dựa vào: các buổi trong kỳ chưa được điểm danh và "
                             "chưa có kết quả luyện bài. Hãy điểm danh các buổi, chọn kỳ khác, hoặc tự viết nhận xét.")
     return ask_gemini(build_period_prompt(student, period, evidence), system=PERIOD_SYSTEM), evidence
@@ -342,6 +422,8 @@ RULES = (
     "Không xưng thầy, cô hay em; khi cần nhắc người dạy thì gọi là \"gia sư\". "
     "Tiêu chí ở mức \"Chưa có dữ liệu\" thì bỏ qua, không nhắc tới. "
     "Không khen hay chê chung chung (như \"con đã nỗ lực\") khi số liệu không cho thấy điều đó. "
+    "Nếu có tài liệu của trung tâm, dựa vào đó để chọn lời khuyên và việc cần làm tiếp gắn với nội dung bài; "
+    "không trích dài và không thêm kiến thức ngoài số liệu và tài liệu được cung cấp. "
 )
 SYSTEM = (
     "Bạn là trợ lý viết bản nháp nhận xét của gia sư lập trình gửi phụ huynh sau một buổi học. " + RULES +
@@ -359,15 +441,26 @@ PERIOD_SYSTEM = (
 )
 
 
+def _document_lines(evidence):
+    documents = evidence.get("documents") or []
+    if not documents:
+        return []
+    return ["Tài liệu của trung tâm liên quan:"] + [f"- [{item['source']} › {item['heading']}] {item['text']}"
+                                                  for item in documents]
+
+
 def build_prompt(lesson, student, evidence):
     rubric = retrieve_rubric(evidence)
     lines = [f"Buổi học ngày {lesson.date:%d/%m/%Y}" + (f", nội dung: {lesson.topic}." if lesson.topic else ".")]
+    if evidence.get("profile"):
+        lines.append(evidence["profile"])
     for key, item in evidence["criteria"].items():
         # Without data, only say so: the reason ("not linked to OJ") is for the tutor, not advice for parents.
         text = "không có dữ liệu" if item["level"] == "none" else item["text"]
         lines.append(f"- {item['label']} [{item['level_label']}]: {text}")
         if rubric[key]:
             lines.append(f"  Hướng dẫn của trung tâm: {rubric[key]}")
+    lines += _document_lines(evidence)
     if evidence["partial"]:
         lines.append("Lưu ý: dữ liệu OJ chưa đầy đủ, hãy viết thận trọng.")
     return _anonymize("\n".join(lines), student)
