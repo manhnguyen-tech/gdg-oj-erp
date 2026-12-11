@@ -72,7 +72,10 @@ hr { border-bottom-color: var(--border); }
   font-weight: 700;
   white-space: nowrap;
 }
-#nav-list > li > a .gdg-icon { width: 14px; height: 14px; color: var(--primary); }
+#nav-list > li > a .gdg-icon { width: 14px; height: 14px; color: var(--nav-icon-color, var(--primary)); }
+#nav-list > li > .nav-problems { --nav-icon-color: var(--gdg-nav-blue); }
+#nav-list > li > .nav-submit { --nav-icon-color: var(--gdg-nav-red); }
+#nav-list > li > .nav-contest { --nav-icon-color: var(--gdg-nav-yellow); }
 #nav-list > li > a:hover, #nav-list > li > a.active {
   color: var(--primary);
   background: var(--accent);

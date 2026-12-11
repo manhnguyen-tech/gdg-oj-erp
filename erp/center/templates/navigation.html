@@ -1,4 +1,4 @@
-<ul class="{{ list_class }}">
+<ul class="{{ list_class }}{% if role == 'parent' or role == 'student' %} parent-navigation{% endif %}">
   {% for path,label,icon,tone,active,children in menu %}
   <li class="nav-entry">
     <a href="{{ path }}" class="nav-link tone-{{ tone }}"{% if active %} aria-current="page"{% endif %}>

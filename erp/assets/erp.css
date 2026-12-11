@@ -1,4 +1,4 @@
-@import url("./gdg-theme.css?v=3");
+@import url("./gdg-theme.css?v=4");
 
 * { box-sizing: border-box; }
 body { margin: 0; min-height: 100vh; min-width: 0; color: var(--foreground);
@@ -45,6 +45,11 @@ button:disabled { cursor: default; opacity: .45; }
 .nav-link:hover, .nav-children a:hover, .nav-user:hover { color: var(--foreground); background: color-mix(in srgb, var(--accent) 50%, transparent); }
 .nav-link[aria-current] { color: var(--primary); background: var(--accent); font-weight: 800; }
 .nav-link[aria-current] .portal-icon { color: currentColor; }
+.parent-navigation .nav-entry:nth-child(1) { --nav-icon-color: var(--gdg-nav-blue); }
+.parent-navigation .nav-entry:nth-child(2) { --nav-icon-color: var(--gdg-nav-red); }
+.parent-navigation .nav-entry:nth-child(3) { --nav-icon-color: var(--gdg-nav-yellow); }
+.parent-navigation .nav-entry:nth-child(4) { --nav-icon-color: var(--gdg-nav-green); }
+.parent-navigation .nav-link .portal-icon { color: var(--nav-icon-color, var(--tone)); }
 .desktop-navigation .nav-children { display: none; position: absolute; z-index: 2; top: calc(100% + 4px); left: 0;
   min-width: 185px; padding: 6px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--panel-shadow); }
 .desktop-navigation .nav-entry:hover > .nav-children, .desktop-navigation .nav-entry:focus-within > .nav-children { display: block; }

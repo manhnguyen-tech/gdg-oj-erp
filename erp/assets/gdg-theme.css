@@ -4,6 +4,10 @@
   --gdg-yellow: #fbbc04;
   --gdg-green: #258448;
   --gdg-action: #1c4fb6;
+  --gdg-nav-blue: color-mix(in srgb, var(--gdg-blue) 80%, var(--foreground));
+  --gdg-nav-red: color-mix(in srgb, var(--gdg-red) 80%, var(--foreground));
+  --gdg-nav-yellow: color-mix(in srgb, var(--gdg-yellow) 25%, var(--warning));
+  --gdg-nav-green: color-mix(in srgb, var(--gdg-green) 90%, var(--foreground));
   --brand-stripe: linear-gradient(90deg, var(--gdg-blue) 25%, var(--gdg-red) 25% 50%, var(--gdg-yellow) 50% 75%, var(--gdg-green) 75%);
   --background: #f5f7fb;
   --foreground: #192233;
@@ -32,6 +36,7 @@
   color-scheme: light;
 }
 :root.dark {
+  --gdg-nav-yellow: var(--gdg-yellow);
   --background: #101c34;
   --foreground: #edf4ff;
   --card: #182b46;

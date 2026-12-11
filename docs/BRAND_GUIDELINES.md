@@ -26,6 +26,8 @@ GDGoc OJ là tên hệ thống luyện lập trình và chấm bài. GDG ERP là
 
 Dải nhận diện chạy sát mép trên, theo thứ tự xanh lam `#4285F4`, đỏ `#EA4335`, vàng `#FBBC04` và xanh lá `#258448`. Dùng dải màu và các chấm màu làm điểm nhấn. Màu trạng thái luôn đi kèm chữ hoặc ký hiệu có nhãn.
 
+Icon điều hướng dùng thứ tự màu của dải nhận diện. Portal phụ huynh dùng xanh lam cho Theo dõi con, đỏ cho Học sinh, vàng cho Lớp học và xanh lá cho Học phí. OJ dùng ba màu đầu cho Bài tập, Bài nộp và Kỳ thi. Icon giữ màu riêng khi mục được chọn. Sắc độ được điều chỉnh theo nền sáng hoặc tối để icon dễ nhìn.
+
 ## Kiểu chữ và nội dung
 
 - Dùng **Archivo** đóng gói sẵn cho giao diện. Tiêu đề dùng trọng lượng 700, nội dung 400 và nhãn thao tác 600–700. Khi thiết bị thiếu Archivo, giao diện lần lượt dùng Segoe UI, Arial hoặc sans-serif.
