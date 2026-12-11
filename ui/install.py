@@ -99,7 +99,7 @@ for legacy in ('<link rel="stylesheet" href="{{ static(\'gdg.css\') }}">\n',
                '    <link rel="stylesheet" href="{{ static(\'gdg-theme.css\') }}">\n',
                '<a class="gdg-mobile" href="{{ url(\'home\') }}">{% include "site-logo-fragment.html" %}</a>\n        '):
     markup = markup.replace(legacy, '')
-for filename, version in (('gdg.css', 7), ('gdg-theme.css', 2), ('gdg.js', 2)):
+for filename, version in (('gdg.css', 8), ('gdg-theme.css', 3), ('gdg.js', 2)):
     asset = f"{{{{ static('{filename}') }}}}"
     markup = re.sub(re.escape(asset) + r'\?v=\d+', f'{asset}?v={version}', markup)
 markup = re.sub(r'(<meta name="theme-color" content=")[^"]+', r'\g<1>#f5f7fb', markup)
@@ -122,7 +122,7 @@ changes = [
     {% block media %}{% endblock %}'''),
     ('</head>', '''
     <link rel="stylesheet" href="{{ static('archivo.css') }}">
-    <link rel="stylesheet" href="{{ static('gdg.css') }}?v=7">
+    <link rel="stylesheet" href="{{ static('gdg.css') }}?v=8">
     <script src="{{ static('gdg.js') }}?v=2"></script>
 </head>'''),
     ('in mptt_tree(nav_bar) recursive', "in mptt_tree(nav_bar) if node.key != 'about' recursive"),
@@ -155,7 +155,7 @@ for before, after in changes:
         markup = markup.replace(before, after)
 
 theme_assets = (
-    '''    <link rel="stylesheet" href="{{ static('gdg-theme.css') }}?v=2">''',
+    '''    <link rel="stylesheet" href="{{ static('gdg-theme.css') }}?v=3">''',
     '''    <script src="{{ static('gdg-glass.js') }}" defer></script>''',
 )
 missing_theme_assets = [tag for tag in theme_assets if tag not in markup]

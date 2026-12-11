@@ -1,9 +1,15 @@
 {% extends "base.html" %}
 {% block content %}
-<h1 class="sr-only">Trang chủ</h1>
+<header class="portal-overview dashboard-panel" data-glass-reflection>
+  <div class="portal-overview-copy gdg-brand-rule">
+    <h1>Trang chủ</h1>
+    <p>{% if internal %}Theo dõi lịch dạy và các buổi cần điểm danh.{% else %}Theo dõi lịch học và tiến độ học tập.{% endif %}</p>
+  </div>
+  {% include "brand_art.html" with art_icon="calendar" %}
+</header>
 <div class="portal-kpis">
   {% for label,value,path,icon,tone in cards %}
-  <a href="{{ path }}" class="kpi-card tone-{{ tone }}">
+  <a href="{{ path }}" class="kpi-card tone-{{ tone }} gdg-pixel-accent">
     <span class="kpi-icon">{% include "icon.html" with icon=icon %}</span>
     <span class="kpi-label">{{ label }}</span>
     <strong>{{ value }}</strong>

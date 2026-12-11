@@ -1,22 +1,15 @@
 {% extends "base.html" %}
-{% block page_styles %}<link rel="stylesheet" href="/assets/practice.css?v=2">{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="/assets/practice.css?v=3">{% endblock %}
 {% block content %}
 <div class="practice-report">
   <a class="back" href="{% url 'person_profile' 'students' student.pk %}">← Hồ sơ học sinh</a>
   <header class="panel practice-student" data-glass-reflection>
     <div class="practice-masthead">
-      <div class="practice-identity">
+      <div class="practice-identity gdg-brand-rule">
         <p>Báo cáo học tập</p>
         <h1>{{ student.name }}</h1>
       </div>
-      <div class="gdg-brand-art gdg-brand-art--report" aria-hidden="true">
-        <span class="gdg-art-pixels"></span>
-        <span class="gdg-art-tile">{% include "icon.html" with icon="document" %}</span>
-        <span class="gdg-art-ring"></span>
-        <span class="gdg-art-window">
-          <span class="gdg-art-line"></span><span class="gdg-art-line"></span><span class="gdg-art-line"></span>
-        </span>
-      </div>
+      {% include "brand_art.html" with art_icon="document" %}
     </div>
     <section class="feedback-summary" aria-labelledby="feedback-title">
       <h2 id="feedback-title">Nhận xét tháng {{ feedback_month|date:"m/Y" }}</h2>

@@ -1,4 +1,4 @@
-@import url("./gdg-theme.css?v=2");
+@import url("./gdg-theme.css?v=3");
 
 * { box-sizing: border-box; }
 body { margin: 0; min-height: 100vh; min-width: 0; color: var(--foreground);
@@ -261,6 +261,17 @@ summary { padding: 5px 0; color: var(--primary); font-weight: 650; cursor: point
 .tone-blue { --tone: var(--primary); }
 .tone-red { --tone: var(--destructive); }
 .tone-neutral { --tone: var(--muted-foreground); }
+.portal-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(190px, 32%);
+  align-items: center;
+  gap: 18px;
+  padding: clamp(14px, 2.5vw, 26px);
+  margin-bottom: 20px;
+}
+.portal-overview .gdg-brand-art { max-width: 265px; justify-self: end; }
+.portal-overview h1 { font-size: clamp(24px, 4vw, 38px); line-height: 1.12; letter-spacing: -.035em; }
+.portal-overview p { margin-top: 8px; color: var(--muted-foreground); font-size: .9375rem; }
 .portal-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; margin-bottom: 24px; }
 .portal-kpis:has(> :last-child:nth-child(3)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .kpi-card { display: flex; position: relative; flex-direction: column; align-items: flex-start;
@@ -368,7 +379,7 @@ summary { padding: 5px 0; color: var(--primary); font-weight: 650; cursor: point
   background: color-mix(in srgb, var(--background) 80%, transparent); color: var(--muted-foreground); font-size: 12px; }
 
 @media (max-width: 1023px) {
-  .portal-kpis,.portal-kpis:has(> :last-child:nth-child(3)) { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .portal-kpis { grid-template-columns: repeat(2, minmax(0,1fr)); }
   .portal-dashboard-grid { grid-template-columns: 1fr; }
   .portal-calendar { grid-column: auto; }
   .portal-layout { grid-template-columns: minmax(0,1fr); max-width: 760px; padding: 108px 28px 40px; gap: 44px; }
@@ -414,6 +425,7 @@ summary { padding: 5px 0; color: var(--primary); font-weight: 650; cursor: point
   .class-actions-grid { grid-template-columns: minmax(0,1fr); }
 }
 @media (max-width: 639px) {
+  .portal-overview { grid-template-columns: minmax(0, 1fr) min(33%, 145px); gap: 12px; }
   .portal-kpis,.portal-kpis:has(> :last-child:nth-child(3)) { grid-template-columns: minmax(0,1fr); }
 }
 @media (max-width: 480px) {

@@ -41,7 +41,7 @@ Dải nhận diện chạy sát mép trên, theo thứ tự xanh lam `#4285F4`, 
 | Con trỏ, tia sáng, mạng nút | Điểm nhấn trên poster hoặc slide mở đầu |
 | Nhãn AC, thẻ kính, khung ảnh | Mẫu kết quả, vùng tóm tắt và ảnh sự kiện |
 
-- Chọn một cụm họa tiết cho mỗi vùng. Trang chủ OJ dùng khối mã và terminal. Báo cáo phụ huynh dùng biểu tượng tài liệu trong bề mặt kính. Bảng dữ liệu và nội dung đề ưu tiên nền yên, chữ rõ và khoảng trống đủ đọc.
+- Chọn một cụm họa tiết cho mỗi vùng. Trang chủ OJ dùng khối mã, ngoặc nhọn, terminal và con trỏ. Trang chủ ERP dùng biểu tượng lịch, còn báo cáo phụ huynh dùng biểu tượng tài liệu. Các cụm chia sẻ lưới chấm, quỹ đạo, bậc pixel, vòng vàng và tia sáng. Bảng dữ liệu và nội dung đề ưu tiên nền yên, chữ rõ và khoảng trống đủ đọc.
 - Thẻ chính dùng bo góc 18 px, viền 1 px và lớp xanh nhạt hoặc bóng nhẹ. Bề mặt hỗ trợ làm mờ nền dùng `blur(20px) saturate(1.45)`. Giao diện có nền đặc dự phòng và tôn trọng tùy chọn giảm chuyển động.
 - Dùng biểu tượng nét mảnh từ [bộ Lucide của dự án](../erp/assets/icons.svg). Biểu tượng trang trí ẩn với trình đọc màn hình. Thao tác và trạng thái vẫn có tên rõ ràng. Chữ cỡ thường đạt tương phản tối thiểu 4,5:1 theo [WCAG 2.2](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum).
 
@@ -61,6 +61,7 @@ Dải nhận diện chạy sát mép trên, theo thứ tự xanh lam `#4285F4`, 
 | Màu, bề mặt kính và minh họa chung | [gdg-theme.css](../erp/assets/gdg-theme.css) |
 | Phản chiếu tương tác | [gdg-glass.js](../erp/assets/gdg-glass.js) |
 | Tài sản OJ và điểm tích hợp DMOJ | [Trang tổng quan](../ui/home.html), [CSS OJ](../ui/gdg.css), [bộ cài UI](../ui/install.py) |
+| Minh họa dùng lại trong ERP | [Thành phần hình ảnh ERP](../erp/center/templates/brand_art.html), [Trang chủ ERP](../erp/center/templates/dashboard.html) |
 | Báo cáo phụ huynh | [Mẫu báo cáo](../erp/center/templates/practice.html), [CSS báo cáo](../erp/assets/practice.css) |
 
 ERP nạp theme qua `erp.css`. OJ nhận cùng tệp khi chạy `ui/install.py` và `collectstatic` theo quy trình triển khai DMOJ. Khi đổi theme, kiểm tra cả hai cổng ở chế độ sáng và tối, chiều rộng điện thoại và các luồng liên quan.

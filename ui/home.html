@@ -5,12 +5,13 @@
 <div class="gdg-overview">
   {% include "gdg-entry-hero.html" %}
   <section class="gdg-practice" aria-labelledby="gdg-practice-title" data-glass-reflection>
-    <div class="gdg-practice-copy">
+    <div class="gdg-practice-copy gdg-brand-rule">
       <h2 id="gdg-practice-title">Luyện thuật toán</h2>
       <p>Chọn bài theo chủ đề hoặc độ khó.</p>
       <a class="gdg-practice-action" href="{{ url('problem_list') }}">Mở kho bài tập</a>
     </div>
     <div class="gdg-brand-art" aria-hidden="true">
+      <span class="gdg-art-orbit"></span>
       <span class="gdg-art-pixels"></span>
       <span class="gdg-art-tile">&lt;/&gt;</span>
       <span class="gdg-art-ring"></span>
@@ -18,6 +19,9 @@
         <span class="gdg-art-lights"><i></i><i></i><i></i></span>
         <span class="gdg-art-line"></span><span class="gdg-art-line"></span><span class="gdg-art-line"></span>
       </span>
+      <span class="gdg-art-braces">{ }</span>
+      <span class="gdg-art-cursor"></span>
+      <span class="gdg-art-spark"></span>
     </div>
   </section>
   <section class="gdg-home-card" aria-labelledby="gdg-start-title">
@@ -27,7 +31,7 @@
         ('contest_list', 'calendar', 'Kỳ thi', 'Xem lịch thi và bảng xếp hạng.'),
         ('all_submissions', 'document', 'Bài nộp', 'Theo dõi kết quả chấm bài.')
       ] %}
-      <li><a href="{{ url(route) }}" class="gdg-home-link">
+      <li><a href="{{ url(route) }}" class="gdg-home-link gdg-pixel-accent">
         <span class="gdg-link-icon"><svg class="gdg-icon" aria-hidden="true"><use href="{{ static('icons.svg') }}#{{ icon }}"></use></svg></span>
         <span><strong>{{ title }}</strong><small>{{ description }}</small></span>
       </a></li>

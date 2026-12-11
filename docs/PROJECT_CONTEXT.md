@@ -36,5 +36,6 @@ GDG là demo hackathon kết hợp một hệ thống chấm bài lập trình v
 ## Bộ nhận diện GDGoc OJ và GDG ERP
 
 - Xem [quy chuẩn nhận diện](BRAND_GUIDELINES.md) để dùng chung logo, màu, kiểu chữ, họa tiết và mẫu bố cục cho web và slide. [Theme dùng chung](../erp/assets/gdg-theme.css) chứa các giá trị triển khai. ERP nạp trực tiếp qua `erp.css` và `ui/install.py` đồng bộ theme sang DMOJ.
-- Trang chủ OJ dùng khối mã và terminal kính. Báo cáo phụ huynh dùng minh họa tài liệu và ba hàng nhận xét có nhãn chữ. Hai minh họa dùng cùng CSS. Các biểu mẫu, quyền xem, khoảng thời gian và dữ liệu báo cáo tiếp tục dùng luồng hiện có.
+- Trang chủ OJ dùng khối mã, terminal kính, ngoặc nhọn và con trỏ. Trang chủ ERP và báo cáo phụ huynh dùng cùng mẫu minh họa cho lịch và tài liệu. Quỹ đạo chấm, bậc pixel, vòng vàng và tia sáng liên kết các màn hình. Ba hàng nhận xét vẫn có nhãn chữ, còn các biểu mẫu, quyền xem, khoảng thời gian và dữ liệu tiếp tục dùng luồng hiện có.
 - Đã kiểm tra trang tổng quan dựng từ mẫu DMOJ và báo cáo phụ huynh trên Windows với dữ liệu thử nghiệm ở desktop và chiều rộng 390 px. Kiểm tra chế độ sáng/tối, điều hướng tới kho bài mẫu và đổi kỳ báo cáo. Bộ cài UI chạy lặp thành công trên commit DMOJ đã ghim cho cả cài mới và nâng cấp từ `origin/main`. Cả 30 kiểm thử ERP đạt. Bộ chấm DMOJ cần xác minh trên môi trường Debian.
+- Đợt bổ sung họa tiết đã được kiểm tra trên trang chủ ERP, báo cáo phụ huynh và trang tổng quan OJ ở desktop, cùng bố cục OJ ở 390 px. Đã chạy lại 30 kiểm thử ERP và xác nhận bộ cài UI có thể chạy lặp trên bản dựng xem thử.

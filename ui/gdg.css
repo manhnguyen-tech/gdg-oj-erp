@@ -425,7 +425,8 @@ hr { border-bottom-color: var(--border); }
 .gdg-practice p { margin: 5px 0 16px; color: var(--muted-foreground); font-size: 16px; }
 .gdg-practice-action { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px; background: var(--primary); color: var(--primary-foreground); font-weight: 700; }
 .gdg-practice-action:hover { background: var(--primary-hover); color: var(--primary-foreground); }
-.gdg-practice .gdg-brand-art { max-width: 320px; justify-self: end; }
+.gdg-practice .gdg-brand-art { max-width: 388px; justify-self: end; }
+.gdg-practice .gdg-art-tile { box-sizing: border-box; padding-block-end: 9%; }
 @supports (backdrop-filter: blur(1px)) {
   .gdg-practice, .gdg-card { background: var(--glass-surface); backdrop-filter: var(--glass-blur); }
 }
@@ -439,6 +440,7 @@ hr { border-bottom-color: var(--border); }
   align-items: center;
   gap: 12px;
   padding: 12px;
+  padding-inline-end: 36px;
   border: 1px solid var(--border);
   border-radius: var(--surface-radius);
   color: var(--foreground);
