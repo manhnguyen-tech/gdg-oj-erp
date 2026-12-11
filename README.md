@@ -4,6 +4,8 @@ Repo chứa mã nguồn của hai website, kho bài và bộ test chấm, cùng 
 
 [Quy chuẩn nhận diện dùng chung](docs/BRAND_GUIDELINES.md) ghi cách dùng logo, màu, kiểu chữ, Liquid Glass và họa tiết trên website, slide và ấn phẩm sự kiện.
 
+[Thay đổi so với repo gốc](README-CHANGES.md) · [Tải slide bộ nhận diện (.pptx)](docs/Bo-nhan-dien-GDGoc-OJ-va-GDG-ERP.pptx)
+
 ## Mở dự án trong Codex ở máy khác
 
 Đăng nhập GitHub bằng tài khoản có quyền đọc repo. Dán link GitHub rồi gửi prompt sau trong Codex. Nếu repo đã được clone, mở thư mục gốc đó làm project cho chat.
