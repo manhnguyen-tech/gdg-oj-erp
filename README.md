@@ -14,7 +14,7 @@ Repo chứa mã nguồn của hai website, kho bài và bộ test chấm, cùng 
 
 ## Chạy trên máy mới
 
-1. Clone repo. Để chạy **ERP** trên Windows, cài Python rồi chạy `./start-erp.ps1` trong PowerShell. Trên Linux, cài `erp/requirements.txt` trong virtualenv và chạy `python erp/manage.py localerp`. Mở `http://127.0.0.1:18766/`. Lần đầu ERP tạo cơ sở dữ liệu và thông tin quản trị trong `.local/erp/`.
+1. Clone repo. Để chạy **ERP** trên Windows, cài Python rồi chạy `./start-erp.ps1` trong PowerShell. Trên Linux, cài `erp/requirements.txt` trong virtualenv và chạy `python erp/manage.py localerp`. Mở `http://127.0.0.1:18766/`. Lần đầu ERP tạo cơ sở dữ liệu và thông tin quản trị trong `.local/erp/`. Nếu `.env` có `DATABASE_URL` của Supabase, ERP lưu dữ liệu trên Supabase và thông tin quản trị nằm trong `.local/erp-supabase/` ([hướng dẫn](erp/README.md#dùng-supabase-làm-database)).
 2. Để chạy **OJ**, dùng một máy hoặc VM Debian 12 chuyên dụng. Clone repo tại `/opt/gdg-oj/project` rồi chạy `sudo bash /opt/gdg-oj/project/deploy/install.sh`. DMOJ, bridge và worker được cài từ các commit đã ghim bên dưới. OJ phục vụ tại cổng `8000` trên Debian. Nếu ERP chạy trên máy khác, mở SSH tunnel `ssh -N -L 18765:127.0.0.1:8000 user@debian-host`. ERP mặc định đọc OJ từ `http://127.0.0.1:18765/`.
 3. Để dùng dữ liệu hiện tại thay cho dữ liệu khởi tạo, thực hiện [khôi phục snapshot](database/README.md) trong môi trường riêng trước lần chạy đầu tiên.
 

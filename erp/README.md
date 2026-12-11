@@ -8,7 +8,24 @@ Khi cần bật máy chủ, chạy lệnh sau ở thư mục gốc dự án và 
 .\start-erp.ps1
 ```
 
-ERP lắng nghe trên loopback cổng 18766. Dữ liệu nằm trong `.local/erp/erp.sqlite3`, khóa phiên nằm trong cùng thư mục. Các lần khởi động tiếp theo sử dụng lại dữ liệu đã lưu. OJ chạy riêng ở cổng 18765. Logo GDG trong ERP là bản sao của tài sản giao diện OJ.
+ERP lắng nghe trên loopback cổng 18766. Dữ liệu nằm trong `.local/erp/erp.sqlite3`, khóa phiên nằm trong cùng thư mục. Các lần khởi động tiếp theo sử dụng lại dữ liệu đã lưu. Nếu `.env` có `DATABASE_URL`, ERP lưu dữ liệu trên Supabase, xem [mục bên dưới](#dùng-supabase-làm-database). OJ chạy riêng ở cổng 18765. Logo GDG trong ERP là bản sao của tài sản giao diện OJ.
+
+## Dùng Supabase làm database
+
+Khi tệp `.env` ở thư mục gốc có `DATABASE_URL`, ERP lưu mọi dữ liệu trên Postgres của Supabase. Lấy chuỗi tại **Connect → Session pooler** và thay cả cụm `[YOUR-PASSWORD]`, kể cả hai dấu ngoặc. Sửa dữ liệu trong Supabase thì web đổi theo ngay, và ngược lại.
+
+1. Chạy `.\start-erp.ps1` hoặc `python erp/manage.py localerp`. Lần đầu, ERP tạo schema `erp`, tạo bảng và tạo tài khoản `damn`. Thông tin đăng nhập nằm trong `.local/erp-supabase/first-admin.json`.
+2. Để xem hoặc sửa dữ liệu, mở **Table Editor** trên Supabase và chọn schema `erp`:
+   - `center_person` là hồ sơ học sinh, phụ huynh và gia sư.
+   - `center_classroom` là lớp học.
+   - `center_lesson` là buổi học.
+   - `center_attendance` là điểm danh.
+
+   Tải lại trang web để thấy thay đổi.
+3. Bảng của ERP nằm trong schema `erp`. Data API của Supabase không mở schema này, nên khóa publishable không đọc được, kể cả bảng tài khoản. Mỗi lần khởi động, ERP bật RLS cho mọi bảng trong `erp` và thu quyền của `anon` và `authenticated`.
+4. Để nhập học sinh giả, trước hết chạy `supabase/fake_students.sql` trong **SQL Editor**. Sau đó chạy `python erp/manage.py import_fake_students` một lần. Lệnh này tạo 3 lớp, 30 học sinh kèm phụ huynh, 8 buổi đã điểm danh khớp số liệu cùng 1 buổi sắp tới cho mỗi lớp, và nhận xét tháng trước của gia sư. Hai bảng gốc `public.students` và `public.student_progress` không được ERP đọc.
+
+Xóa `DATABASE_URL` khỏi `.env` để quay về SQLite. Một bản chạy riêng có thể đặt biến môi trường `DATABASE_URL` rỗng để vẫn dùng SQLite. Bộ kiểm thử luôn dùng SQLite tạm, kể cả khi `.env` có `DATABASE_URL`. Vì máy chủ Supabase ở Singapore, mỗi trang tải mất khoảng 0,4–0,7 giây.
 
 ## Contest và điểm OJ
 

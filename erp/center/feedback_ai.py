@@ -10,6 +10,7 @@ from urllib.error import HTTPError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 
+from config.envfile import read_env_file
 from django.conf import settings
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, render
@@ -217,29 +218,6 @@ def build_prompt(lesson, student, evidence):
     if evidence["partial"]:
         lines.append("Lưu ý: dữ liệu OJ chưa đầy đủ, hãy viết thận trọng.")
     return _anonymize("\n".join(lines), student)
-
-
-def read_env_file(path):
-    """Đọc các dòng KEY=VALUE trong tệp .env, bỏ qua dòng trống, chú thích và giá trị trống."""
-    try:
-        raw = Path(path).read_bytes()
-    except OSError:
-        return {}
-    # Notepad and PowerShell on Windows may save UTF-8 with a BOM, or UTF-16.
-    text = raw.decode("utf-16") if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else raw.decode("utf-8-sig", "replace")
-    values = {}
-    for line in text.splitlines():
-        line = line.strip()
-        if line.startswith("export "):
-            line = line[len("export "):].strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        key, value = (part.strip() for part in line.split("=", 1))
-        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
-            value = value[1:-1].strip()
-        if key and value:
-            values[key] = value
-    return values
 
 
 def config(name, default=""):

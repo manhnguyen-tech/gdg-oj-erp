@@ -17,7 +17,10 @@ class Command(BaseCommand):
         parser.add_argument("--init-only", action="store_true")
 
     def handle(self, *args, **opts):
+        from center.postgres import lock_down_schema, prepare_schema
+        prepare_schema()
         call_command("migrate", interactive=False, verbosity=0)
+        lock_down_schema()
         path = settings.STATE / "first-admin.json"
         with transaction.atomic():
             if not User.objects.exists():
