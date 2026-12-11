@@ -6,7 +6,8 @@ from urllib.request import Request, urlopen
 from datetime import date, datetime, time, timedelta
 from urllib.parse import urlencode
 
-from django.db.models import Q
+from django.db.models import Count, Q
+from django.http import Http404
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
@@ -232,6 +233,54 @@ def report_fees(user, student):
     return amounts
 
 
+def next_lesson_for(student, now):
+    today = now.date()
+    return Lesson.objects.filter(
+        marks__student=student, marks__status=Attendance.PENDING, cancelled_at__isnull=True,
+    ).filter(Q(date__gt=today) | Q(date=today, start__gt=now.time())).select_related(
+        "classroom",
+    ).order_by("date", "start", "pk").first()
+
+
+@never_cache
+def parent_dashboard(request):
+    children = list(students_for(request.user).order_by("name", "pk"))
+    selected = request.GET.get("student")
+    student = children[0] if children else None
+    if selected is not None:
+        student = next((child for child in children if str(child.pk) == selected), None)
+        if student is None:
+            raise Http404
+
+    context = {"title": "Theo dõi con", "children": children, "student": student}
+    if student is None:
+        return render(request, "parent_dashboard.html", context)
+
+    now = timezone.localtime()
+    today = now.date()
+    recent_start = today - timedelta(days=13)
+    marks = student.marks.filter(
+        lesson__cancelled_at__isnull=True, lesson__date__gte=recent_start,
+    ).filter(Q(lesson__date__lt=today) | Q(lesson__date=today, lesson__end__lte=now.time()))
+    totals = marks.aggregate(
+        present=Count("pk", filter=Q(status=Attendance.PRESENT)),
+        absent=Count("pk", filter=Q(status__in=(Attendance.ABSENT, Attendance.EXCUSED))),
+        pending=Count("pk", filter=Q(status=Attendance.PENDING)),
+    )
+    written_feedback = student.monthly_feedback.filter(month__lte=today.replace(day=1)).exclude(
+        achievement="", difficulty="", next_step="", tutor_note="",
+    ).order_by("-month", "-pk")
+    feedback_month = written_feedback.values_list("month", flat=True).first()
+    context.update(
+        classes=current_classes(student, today), next_lesson=next_lesson_for(student, now),
+        recent_start=recent_start, today=today, totals=totals,
+        recent_marks=marks.select_related("lesson__classroom").order_by("-lesson__date", "-lesson__start", "-pk")[:3],
+        feedback_month=feedback_month,
+        feedback=written_feedback.filter(month=feedback_month).select_related("author__person") if feedback_month else (),
+    )
+    return render(request, "parent_dashboard.html", context)
+
+
 @never_cache
 @allow("admin", PARENT, STUDENT)
 def report(request, pk):
@@ -266,10 +315,7 @@ def report(request, pk):
         tutor.report_classes = sorted(tutor_classes[tutor.pk])
         tutor.report_achievements = [line.strip() for line in tutor.achievements.splitlines() if line.strip()]
     context["fees"] = report_fees(request.user, student)
-    now = timezone.localtime()
-    context["next_lesson"] = Lesson.objects.filter(
-        marks__student=student, marks__status=Attendance.PENDING, cancelled_at__isnull=True,
-    ).filter(Q(date__gt=today) | Q(date=today, start__gt=now.time())).order_by("date", "start", "pk").first()
+    context["next_lesson"] = next_lesson_for(student, timezone.localtime())
     if period == "custom":
         context["from_date"] = request.GET.get("from", monday.isoformat())
         context["to_date"] = request.GET.get("to", today.isoformat())

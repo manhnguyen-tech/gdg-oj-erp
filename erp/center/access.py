@@ -77,7 +77,7 @@ def navigation(request):
         return {}
     kind = role(request.user)
     schedules = [("/lessons/", "Lịch học"), ("/attendance/", "Điểm danh")]
-    entries = [("/", "Trang chủ", "home", "sky", [])]
+    entries = [("/", "Theo dõi con" if kind == PARENT else "Trang chủ", "home", "sky", [])]
     if kind == "admin":
         entries += [
             ("/students/", "Học sinh", "users", "purple", [("/parents/", "Tra cứu phụ huynh")]),

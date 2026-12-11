@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block page_styles %}<link rel="stylesheet" href="/assets/parent-dashboard.css?v=2">{% endblock %}
+{% block content %}
+<div class="parent-home">
+  <header class="parent-intro gdg-brand-rule">
+    <h1>Theo dõi con</h1>
+    {% if student %}
+    <div class="parent-intro-row">
+      <div class="parent-heading">
+        <span class="parent-icon">{% include "icon.html" with icon="graduation" %}</span>
+        <div>
+          <p class="parent-name">{{ student.name }}</p>
+          <p class="parent-muted">{% if classes %}<strong>Đang học</strong> · {% for class in classes %}{{ class.name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% else %}Hiện chưa có lớp đang theo học.{% endif %}</p>
+        </div>
+      </div>
+      {% if children|length > 1 %}
+      <form class="parent-switch" method="get" action="/">
+        <label for="parent-student">Chọn học sinh</label>
+        <div>
+          <select id="parent-student" name="student">
+            {% for child in children %}<option value="{{ child.pk }}"{% if child.pk == student.pk %} selected{% endif %}>{{ child.name }}</option>{% endfor %}
+          </select>
+          <button type="submit">Xem</button>
+        </div>
+      </form>
+      {% endif %}
+    </div>
+    {% endif %}
+  </header>
+
+  {% if student %}
+  <div class="parent-grid">
+    <section class="portal-card parent-card" aria-labelledby="parent-feedback-title">
+      <div class="parent-heading">
+        <span class="parent-icon">{% include "icon.html" with icon="document" %}</span>
+        <div>
+          <h2 id="parent-feedback-title">Nhận xét gần nhất</h2>
+          {% if feedback_month %}<p class="parent-muted">Tháng {{ feedback_month|date:"m/Y" }}</p>{% endif %}
+        </div>
+      </div>
+      {% for item in feedback %}
+      <article class="parent-review">
+        <h3>{{ item.author.person.name|default:"Trung tâm" }}</h3>
+        {% if item.achievement or item.difficulty or item.next_step %}
+        <dl class="parent-feedback-lines">
+          {% if item.achievement %}<div><dt>Con đã làm được gì?</dt><dd>{{ item.achievement }}</dd></div>{% endif %}
+          {% if item.difficulty %}<div class="parent-difficulty"><dt>Con còn vướng ở đâu?</dt><dd>{{ item.difficulty }}</dd></div>{% endif %}
+          {% if item.next_step %}<div class="parent-next-step"><dt>Con cần làm gì tiếp?</dt><dd>{{ item.next_step }}</dd></div>{% endif %}
+        </dl>
+        {% endif %}
+        {% if item.tutor_note %}<p class="parent-note">{{ item.tutor_note|linebreaksbr }}</p>{% endif %}
+      </article>
+      {% empty %}
+      <p class="parent-muted">Gia sư chưa đăng nhận xét cho con.</p>
+      {% endfor %}
+      <a class="button primary parent-action" href="{% url 'practice_report' student.pk %}">Xem báo cáo học tập {% include "icon.html" with icon="right" %}</a>
+    </section>
+
+    <div class="parent-side">
+      <section class="portal-card parent-card" aria-labelledby="parent-recent-title">
+        <div class="parent-heading parent-recent-heading">
+          <span class="parent-icon">{% include "icon.html" with icon="clock" %}</span>
+          <div>
+            <h2 id="parent-recent-title">14 ngày gần đây</h2>
+            <p class="parent-muted">{{ recent_start|date:"d/m/Y" }} – {{ today|date:"d/m/Y" }}</p>
+          </div>
+        </div>
+        {% if recent_marks %}
+        <dl class="parent-totals">
+          <div><dt>Có mặt</dt><dd>{{ totals.present }}</dd></div>
+          <div><dt>Vắng</dt><dd>{{ totals.absent }}</dd></div>
+          <div><dt>Chưa điểm danh</dt><dd>{{ totals.pending }}</dd></div>
+        </dl>
+        <ul class="parent-lessons" aria-label="Các buổi học gần nhất">
+          {% for mark in recent_marks %}
+          <li>
+            <div><time datetime="{{ mark.lesson.date|date:'Y-m-d' }}">{{ mark.lesson.date|date:"d/m" }}</time><span>{{ mark.lesson.classroom.name }}</span></div>
+            <span class="badge {% if mark.status == 'present' %}good{% elif mark.status == 'absent' %}danger{% else %}warn{% endif %}">{{ mark.get_status_display }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="parent-muted">Chưa có buổi học nào được ghi nhận trong 14 ngày qua.</p>
+        {% endif %}
+        <a class="parent-text-link" href="{% url 'practice_report' student.pk %}#practice-title">Xem bài luyện lập trình {% include "icon.html" with icon="right" %}</a>
+      </section>
+
+      <section class="portal-card parent-card" aria-labelledby="parent-next-title">
+        <div class="parent-heading parent-next-heading">
+          <span class="parent-icon">{% include "icon.html" with icon="calendar" %}</span>
+          <h2 id="parent-next-title">Buổi học tiếp theo</h2>
+        </div>
+        {% if next_lesson %}
+          <p class="parent-lesson-time"><time datetime="{{ next_lesson.date|date:'Y-m-d' }}T{{ next_lesson.start|time:'H:i' }}">{{ next_lesson.date|date:"d/m/Y" }} · {{ next_lesson.start|time:"H:i" }}–{{ next_lesson.end|time:"H:i" }}</time></p>
+          <p>{{ next_lesson.classroom.name }}{% if next_lesson.topic %} · {{ next_lesson.topic }}{% endif %}</p>
+        {% else %}
+          <p class="parent-muted">Trung tâm chưa xếp buổi học tiếp theo cho con.</p>
+        {% endif %}
+      </section>
+    </div>
+  </div>
+  {% else %}
+  <section class="portal-card parent-card" aria-labelledby="parent-unlinked-title">
+    <div class="parent-heading">
+      <span class="parent-icon">{% include "icon.html" with icon="users" %}</span>
+      <h2 id="parent-unlinked-title">Chưa có hồ sơ học sinh</h2>
+    </div>
+    <p>Phụ huynh có thể liên hệ trung tâm để liên kết hồ sơ của con với tài khoản này.</p>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

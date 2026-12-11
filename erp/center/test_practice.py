@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 from unittest.mock import patch
 from uuid import uuid4
 
@@ -12,6 +12,57 @@ from .oj import OJError
 
 
 class PracticeReportTests(TestCase):
+    @patch("center.practice.read_object")
+    def test_parent_home_prioritizes_latest_written_feedback_and_recent_lessons(self, read):
+        now = timezone.make_aware(datetime(2026, 12, 10, 12))
+        author = User.objects.create_user("reviewer")
+        self.child.monthly_feedback.create(author=author, month=date(2026, 11, 1),
+                                           achievement="Tự viết vòng lặp.", next_step="Làm thêm một bài.")
+        self.child.monthly_feedback.create(author=author, month=date(2026, 12, 1), ai_note="Tóm tắt máy")
+        room = self.lesson.classroom
+        self.child.enrollments.create(classroom=room, joined_on=date(2026, 12, 1))
+        self.child.marks.filter(lesson=self.lesson).update(status=Attendance.PRESENT)
+        for day, status, cancelled in [
+            (date(2026, 11, 26), Attendance.ABSENT, False),
+            (date(2026, 11, 27), Attendance.EXCUSED, False),
+            (date(2026, 12, 8), Attendance.ABSENT, True),
+            (date(2026, 12, 9), Attendance.PENDING, False),
+            (date(2026, 12, 11), Attendance.PENDING, False),
+        ]:
+            lesson = Lesson.objects.create(classroom=room, tutor=room.tutor, date=day,
+                                           start="09:00", end="10:00", rate=0,
+                                           cancelled_at=now if cancelled else None)
+            self.child.marks.create(lesson=lesson, status=status)
+        with patch("center.practice.timezone.localtime", return_value=now):
+            response = self.client.get(reverse("home"))
+        self.assertContains(response, "Theo dõi con")
+        self.assertContains(response, "Tháng 11/2026")
+        self.assertContains(response, "Làm thêm một bài.")
+        self.assertContains(response, f"{self.url}#practice-title")
+        self.assertNotContains(response, "Tóm tắt máy")
+        self.assertEqual(response.context["totals"], {"present": 1, "absent": 1, "pending": 1})
+        self.assertEqual(response.context["next_lesson"].date, date(2026, 12, 11))
+        self.assertEqual(len(response.context["recent_marks"]), 3)
+        self.assertIn("no-store", response.headers["Cache-Control"])
+        read.assert_not_called()
+
+    def test_parent_home_switches_only_between_linked_children(self):
+        sibling = Person.objects.create(kind=STUDENT, name="Bình")
+        sibling.parents.add(self.parent)
+        stranger = Person.objects.create(kind=STUDENT, name="Chi")
+        home = reverse("home")
+        self.assertEqual(self.client.get(home).context["student"], self.child)
+        response = self.client.get(home, {"student": sibling.pk})
+        self.assertEqual(response.context["student"], sibling)
+        self.assertContains(response, "Gia sư chưa đăng nhận xét cho con.")
+        self.assertNotContains(response, stranger.name)
+        self.assertEqual(self.client.get(home, {"student": stranger.pk}).status_code, 404)
+        self.assertEqual(self.client.get(home, {"student": "khong-hop-le"}).status_code, 404)
+        unlinked = User.objects.create_user("unlinked")
+        Person.objects.create(kind=PARENT, name="Chưa liên kết", user=unlinked)
+        self.client.force_login(unlinked)
+        self.assertContains(self.client.get(home), "Chưa có hồ sơ học sinh")
+
     def test_tutor_publishes_three_lines_above_practice_and_preserves_existing_notes(self):
         self.account.delete()
         tutor = self.lesson.tutor

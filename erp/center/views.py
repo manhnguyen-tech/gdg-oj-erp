@@ -24,6 +24,7 @@ from .forms import (AccountForm, AnnouncementForm, BulkLessonsForm, ClassroomFor
                     PersonForm, TutorContactForm, TutorProvisionForm, WeeklySlots, ChangeLessonsForm)
 from .models import (Announcement, Attendance, BillingAdjustment, BillingMonth, Classroom, Lesson, Payment, Person,
                      TutorPayout, PARENT, STUDENT, TUTOR)
+from .practice import parent_dashboard
 
 PEOPLE = {"students": (STUDENT, "Học sinh"), "parents": (PARENT, "Phụ huynh"), "tutors": (TUTOR, "Gia sư")}
 WEEKDAYS = ("T2", "T3", "T4", "T5", "T6", "T7", "CN")
@@ -48,6 +49,8 @@ def row(cells, url="", action="Sửa"):
 @allow(*ROLES)
 def dashboard(request):
     user = request.user
+    if role(user) == PARENT:
+        return parent_dashboard(request)
     now = timezone.localtime()
     today = now.date()
     lessons = lessons_for(user).filter(cancelled_at__isnull=True)

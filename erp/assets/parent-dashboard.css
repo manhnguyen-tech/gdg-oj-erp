@@ -1,0 +1,59 @@
+.parent-home { display: grid; gap: 20px; font-size: 1rem; }
+.parent-intro { padding-top: 4px; }
+.parent-intro h1 { margin-bottom: 14px; font-size: clamp(1.8rem, 3vw, 2.35rem); line-height: 1.12; }
+.parent-intro-row, .parent-heading { display: flex; min-width: 0; align-items: center; gap: 12px; }
+.parent-intro-row { justify-content: space-between; flex-wrap: wrap; }
+.parent-name { font-size: 1.25rem; font-weight: 700; }
+.parent-muted { font-size: .875rem; color: var(--muted-foreground); }
+.parent-switch { min-width: 0; max-width: 100%; }
+.parent-switch label { display: block; margin-bottom: 5px; font-weight: 650; font-size: .875rem; }
+.parent-switch > div { display: flex; gap: 8px; }
+.parent-switch select { min-width: 0; max-width: 100%; }
+.parent-switch select, .parent-switch button, .parent-action { min-height: 44px; }
+.parent-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.parent-side { display: grid; gap: 16px; min-width: 0; }
+.parent-card { padding: clamp(16px, 2vw, 24px); min-width: 0; min-height: 0; overflow-wrap: anywhere; }
+.parent-card .parent-heading { margin-bottom: 12px; }
+.parent-card h2 { font-size: 1.2rem; line-height: 1.25; }
+.parent-icon {
+  --parent-icon-color: var(--primary);
+  display: grid; flex: 0 0 40px; height: 40px; place-items: center; border-radius: 13px;
+  color: var(--parent-icon-color); background: color-mix(in srgb, var(--parent-icon-color) 12%, transparent);
+}
+.parent-icon .portal-icon { width: 20px; height: 20px; }
+.parent-recent-heading .parent-icon { --parent-icon-color: var(--success); }
+.parent-next-heading .parent-icon { --parent-icon-color: var(--warning); }
+.parent-review h3 { margin-bottom: 8px; font-size: .875rem; color: var(--muted-foreground); }
+.parent-review + .parent-review { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
+.parent-feedback-lines { display: grid; gap: 8px; }
+.parent-feedback-lines > div {
+  --feedback-tone: var(--success);
+  padding: 9px 12px; border-radius: 9px; border-inline-start: 3px solid var(--feedback-tone);
+  background: color-mix(in srgb, var(--feedback-tone) 7%, var(--card));
+}
+.parent-feedback-lines > .parent-difficulty { --feedback-tone: var(--warning); }
+.parent-feedback-lines > .parent-next-step { --feedback-tone: var(--primary); }
+.parent-feedback-lines dt { color: var(--feedback-tone); font-size: .875rem; font-weight: 750; }
+.parent-note { margin-top: 9px; }
+.parent-action { margin-top: 16px; }
+.parent-totals {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 10px 0;
+  border-block: 1px solid var(--border);
+}
+.parent-totals > div { display: grid; grid-template-rows: auto 1fr; gap: 2px; padding-inline: 8px; }
+.parent-totals > div + div { border-inline-start: 1px solid var(--border); }
+.parent-totals dt { grid-row: 2; color: var(--muted-foreground); font-size: .8125rem; }
+.parent-totals dd { grid-row: 1; color: var(--foreground); font-size: 1.3rem; font-weight: 750; }
+.parent-lessons { padding: 0; margin: 3px 0 0; list-style: none; }
+.parent-lessons li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 5px 10px; padding: 9px 0; }
+.parent-lessons li + li { border-top: 1px solid var(--border); }
+.parent-lessons li > div { display: flex; align-items: baseline; gap: 8px; font-size: .9rem; }
+.parent-lessons time { flex-shrink: 0; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.parent-text-link {
+  display: inline-flex; column-gap: 6px; align-items: center; min-height: 44px; margin-bottom: -8px;
+  font-size: .9rem; font-weight: 650;
+}
+.parent-lesson-time { margin-bottom: 3px; font-weight: 750; }
+@media (max-width: 760px) {
+  .parent-grid { grid-template-columns: minmax(0, 1fr); }
+}
