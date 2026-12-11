@@ -177,6 +177,12 @@ class LessonFeedbackTests(TestCase):
                                             "details": [{"reason": "API_KEY_INVALID", "domain": "googleapis.com"}]}})
         unsupported = json.dumps({"error": {"code": 400, "status": "INVALID_ARGUMENT",
                                             "message": "Thinking level MINIMAL is not supported for this model."}})
+        # The body Google sends once the free daily quota of a model is used up (seen 11/12/2026).
+        quota = lambda quota_id: json.dumps({"error": {"code": 429, "status": "RESOURCE_EXHAUSTED", "details": [
+            {"@type": "type.googleapis.com/google.rpc.QuotaFailure",
+             "violations": [{"quotaId": quota_id, "quotaValue": "20"}]}]}})
+        daily_quota = quota("GenerateRequestsPerDayPerProjectPerModel-FreeTier")
+        minute_quota = quota("GenerateRequestsPerMinutePerProjectPerModel-FreeTier")
         cut_off = io.BytesIO(json.dumps({"candidates": [{"finishReason": "MAX_TOKENS",
                                                          "content": {"parts": [{"text": '{"achievement":"Con'}]}}]}).encode())
         cases = [HTTPError("u", 400, "x", {}, io.BytesIO(invalid_key.encode())), HTTPError("u", 404, "x", {}, None),
@@ -184,12 +190,14 @@ class LessonFeedbackTests(TestCase):
                  HTTPError("u", 400, "x", {}, io.BytesIO(b"<html>")),
                  HTTPError("u", 400, "x", {}, io.BytesIO(unsupported.encode())), OSError("offline"),
                  TimeoutError("The read operation timed out"), URLError(TimeoutError("timed out")), cut_off,
-                 gemini_reply({"achievement": "thiếu trường"})]
+                 gemini_reply({"achievement": "thiếu trường"}),
+                 HTTPError("u", 429, "x", {}, io.BytesIO(daily_quota.encode())),
+                 HTTPError("u", 429, "x", {}, io.BytesIO(minute_quota.encode()))]
         messages = ["Khóa Gemini không hợp lệ", f"Không tìm thấy mô hình {feedback_ai.DEFAULT_MODEL}", "chưa được phép",
                     "hết hạn mức", "Gemini từ chối yêu cầu",
                     "Google báo: Thinking level MINIMAL is not supported for this model.", "Chưa kết nối được Gemini",
                     "Gemini trả lời quá lâu", "Gemini trả lời quá lâu", "Gemini dừng trước khi viết xong",
-                    "Gemini trả về nội dung không hợp lệ"]
+                    "Gemini trả về nội dung không hợp lệ", "tối đa 20 lượt mỗi ngày", "quá dày trong một phút"]
         self.assertEqual(len(cases), len(messages))
         for failure, message in zip(cases, messages):
             if isinstance(failure, Exception):

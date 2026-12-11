@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.contrib.auth.models import User
 from django.db import models
 
@@ -222,10 +224,36 @@ class LessonFeedback(models.Model):
         constraints = [models.UniqueConstraint(fields=["lesson", "student"], name="unique_lesson_feedback")]
 
 
-class MonthlyFeedback(models.Model):
-    student = models.ForeignKey(Person, on_delete=models.CASCADE, related_name="monthly_feedback")
+FEEDBACK_PERIODS = [("day", "Ngày"), ("week", "Tuần"), ("month", "Tháng")]
+
+
+def period_bounds(period, day):
+    """First and last day of the day, the week (Monday to Sunday) or the month that contains `day`."""
+    if period == "day":
+        return day, day
+    if period == "week":
+        start = day - timedelta(days=day.weekday())
+        return start, start + timedelta(days=6)
+    start = day.replace(day=1)
+    return start, (start.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)
+
+
+def period_label(period, start):
+    end = period_bounds(period, start)[1]
+    if period == "day":
+        return f"Ngày {start:%d/%m/%Y}"
+    if period == "week":
+        return f"Tuần {start:%d/%m} – {end:%d/%m/%Y}"
+    return f"Tháng {start:%m/%Y}"
+
+
+class StudentFeedback(models.Model):
+    """A tutor's feedback for one student over a day, a week or a month (it was monthly-only before)."""
+    student = models.ForeignKey(Person, on_delete=models.CASCADE, related_name="period_feedback")
     author = models.ForeignKey(User, on_delete=models.PROTECT)
-    month = models.DateField()
+    period = models.CharField(max_length=5, choices=FEEDBACK_PERIODS, default="month")
+    # First day of the period: the day itself, the Monday of the week, or the 1st of the month.
+    start = models.DateField()
     achievement = models.CharField("Con đã làm được gì?", max_length=240, blank=True)
     difficulty = models.CharField("Con còn vướng ở đâu?", max_length=240, blank=True)
     next_step = models.CharField("Trước buổi tới, con cần làm gì?", max_length=240, blank=True)
@@ -233,4 +261,13 @@ class MonthlyFeedback(models.Model):
     ai_note = models.TextField(blank=True)
 
     class Meta:
-        constraints = [models.UniqueConstraint(fields=["student", "author", "month"], name="monthly_feedback_author")]
+        constraints = [models.UniqueConstraint(fields=["student", "author", "period", "start"],
+                                               name="student_feedback_period")]
+
+    @property
+    def end(self):
+        return period_bounds(self.period, self.start)[1]
+
+    @property
+    def label(self):
+        return period_label(self.period, self.start)

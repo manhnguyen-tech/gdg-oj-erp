@@ -48,6 +48,25 @@ Trong **Học sinh → Báo cáo học tập**, phụ huynh chọn tuần, thán
 
 Để lấy lịch sử lượt nộp của contest riêng tư, tài khoản đọc của lớp cần có cả quyền **View contest scoreboard** và **View contest submissions** trên contest tương ứng. Báo cáo báo thiếu dữ liệu nếu OJ chưa cho phép đọc contest của lớp.
 
+## Nhận xét học tập theo ngày, tuần hoặc tháng
+
+Trên hồ sơ học sinh, gia sư hoặc quản trị viên chọn **Viết nhận xét học tập**. Trang có ba tab là **Theo ngày**, **Theo tuần** và **Theo tháng**.
+- Theo ngày: nhận xét cho một ngày.
+- Theo tuần: nhận xét cho cả tuần từ thứ Hai đến Chủ nhật. Chọn một ngày bất kỳ trong tuần là đủ.
+- Theo tháng: nhận xét cho một tháng.
+
+Không chọn được kỳ trong tương lai. Mỗi gia sư có một nhận xét cho mỗi kỳ. Công bố lại cùng kỳ thì nội dung cũ được cập nhật, không tạo thêm nhận xét mới.
+
+Nút **Gợi ý bằng Gemini** trên trang này viết bản nháp từ dữ liệu của đúng kỳ đang chọn:
+- điểm danh và nội dung các buổi con có mặt;
+- điểm contest của các buổi;
+- bài về nhà, số ngày luyện và số bài đúng trên OJ, so với kỳ liền trước;
+- các nhận xét sau buổi học trong kỳ và nhận xét kỳ trước.
+
+Gemini điền ba dòng nhận xét nhanh và mục **Nhận xét của AI**. Nhận xét thêm của gia sư được giữ nguyên. Trước khi gửi, họ tên được thay bằng "con". Tiêu chí nào không có dữ liệu chỉ được ghi là "không có dữ liệu", không gửi kèm lý do. Biến `GDG_FEEDBACK_MODEL` và Ollama không còn được dùng. Nếu kỳ đang chọn chưa có số liệu nào (buổi chưa điểm danh, chưa có kết quả luyện bài), ERP không gọi Gemini mà báo gia sư điểm danh, chọn kỳ khác hoặc tự viết, để tránh bản nháp khen chung chung và đỡ tốn lượt.
+
+Trang **Theo dõi con** hiện kỳ có nhận xét gần nhất, kèm nhãn như "Tuần 07/12 – 13/12/2026". **Báo cáo học tập** liệt kê mọi nhận xét có thời gian giao với khoảng đang xem, mới nhất trước. Nhận xét tháng cũ vẫn còn nguyên và được xếp vào kỳ "tháng". Đường dẫn cũ dạng `?month=YYYY-MM` vẫn mở đúng trang.
+
 ## Nhận xét sau buổi học
 
 Sau khi điểm danh, gia sư phụ trách hoặc quản trị viên chọn **Viết nhận xét** cạnh tên học sinh trên trang buổi học. Trang nhận xét hiển thị sáu tiêu chí, gồm hoàn thành bài về nhà, tần suất luyện tập, tiến bộ theo thời gian, điểm danh, điểm contest OJ và nhận xét cũ. Mỗi tiêu chí có mức đánh giá và số liệu lấy từ ERP và OJ.
@@ -56,7 +75,14 @@ Sau khi điểm danh, gia sư phụ trách hoặc quản trị viên chọn **Vi
 2. Sửa bản nháp. **Lưu nháp** giữ nội dung mà phụ huynh chưa xem được. **Gửi phụ huynh** công bố nhận xét lên trang **Theo dõi con** và báo cáo học tập. Gemini không tự gửi nhận xét.
 3. Khi OJ chưa kết nối hoặc học sinh chưa ghép tài khoản, các tiêu chí luyện bài ghi "Chưa có dữ liệu" và bản nháp bỏ qua phần đó.
 
-Để cấu hình khóa Gemini, chép [`.env.example`](../.env.example) thành `.env` ở thư mục gốc dự án rồi dán khóa vào dòng `GEMINI_API_KEY=`. Git bỏ qua tệp `.env`. ERP đọc lại tệp này mỗi lần cần dùng khóa, nên không phải khởi động lại sau khi sửa. Biến môi trường cùng tên được ưu tiên hơn tệp `.env`. Từ giữa năm 2026, khóa mới của AI Studio bắt đầu bằng `AQ.` và có dấu chấm. Hãy chép bằng nút sao chép và không để ký tự thừa phía trước. Đổi mô hình bằng `GDG_GEMINI_MODEL`, mặc định là `gemini-3.5-flash`. Khi chưa có khóa, gia sư vẫn tự viết và gửi nhận xét. Nhóm chỉnh ngưỡng diễn đạt và câu mẫu của từng mức trong `center/feedback_rubric.md`. Giữ nguyên mã tiêu chí sau `##` và mã mức sau `###`.
+Để cấu hình khóa Gemini, chép [`.env.example`](../.env.example) thành `.env` ở thư mục gốc dự án rồi dán khóa vào dòng `GEMINI_API_KEY=`. Git bỏ qua tệp `.env`. ERP đọc lại tệp này mỗi lần cần dùng khóa, nên không phải khởi động lại sau khi sửa. Biến môi trường cùng tên được ưu tiên hơn tệp `.env`. Từ giữa năm 2026, khóa mới của AI Studio bắt đầu bằng `AQ.` và có dấu chấm. Hãy chép bằng nút sao chép và không để ký tự thừa phía trước. Đổi mô hình bằng `GDG_GEMINI_MODEL`, mặc định là `gemini-3.5-flash`. Khi chưa có khóa, gia sư vẫn tự viết và gửi nhận xét.
+
+Gói miễn phí của Gemini chỉ cho **20 lượt gọi mỗi ngày cho mỗi mô hình**. Hạn mức tính riêng theo mô hình. Khi hết lượt, trang báo rõ. Có ba cách xử lý:
+- đổi `GDG_GEMINI_MODEL` sang mô hình khác, ví dụ `gemini-3.5-flash-lite`, trả lời trong khoảng 3 giây;
+- chờ sang ngày;
+- bật thanh toán trong Google AI Studio.
+
+Hãy chạy ERP bằng `.\start-erp.ps1` trong một terminal bình thường. Khi chạy qua khung xem trước của ứng dụng Claude, các lượt gọi Gemini nhiều lần bị treo quá 30 giây, dù cùng code chạy từ terminal chỉ mất khoảng 3 giây. Nhóm chỉnh ngưỡng diễn đạt và câu mẫu của từng mức trong `center/feedback_rubric.md`. Giữ nguyên mã tiêu chí sau `##` và mã mức sau `###`.
 
 ## Từ hồ sơ đến học phí
 

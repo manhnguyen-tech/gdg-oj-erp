@@ -17,7 +17,7 @@ from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 
 from .access import allow, lessons_for, marks_for
-from .models import Attendance, LessonFeedback, TUTOR
+from .models import Attendance, Lesson, LessonFeedback, TUTOR, period_label
 from .oj import OJError
 from .practice import chart, student_activity
 
@@ -136,10 +136,12 @@ def _history(lesson, student):
             lesson=lesson).select_related("lesson")[:3]:
         lines = " ".join(filter(None, [item.achievement, item.difficulty, item.next_step, item.tutor_note]))
         notes.append(f"Buổi {item.lesson.date:%d/%m}: {lines}")
-    monthly = student.monthly_feedback.exclude(achievement="", tutor_note="").order_by("-month", "-pk").first()
-    if monthly:
-        lines = " ".join(filter(None, [monthly.achievement, monthly.difficulty, monthly.next_step, monthly.tutor_note]))
-        notes.append(f"Tháng {monthly.month:%m/%Y}: {lines}")
+    # The latest day, week or month feedback that has text, up to the lesson date.
+    latest = student.period_feedback.filter(start__lte=lesson.date).exclude(achievement="", tutor_note="").order_by(
+        "-start", "-pk").first()
+    if latest:
+        lines = " ".join(filter(None, [latest.achievement, latest.difficulty, latest.next_step, latest.tutor_note]))
+        notes.append(f"{latest.label}: {lines}")
     if not notes:
         return {"level": "none", "text": "Chưa có nhận xét cũ."}
     return {"level": "has", "text": " | ".join(notes)[:1500]}
@@ -158,6 +160,144 @@ def collect_evidence(lesson, student, today=None):
         item["label"] = CRITERIA[key]
         item["level_label"] = LEVELS[item["level"]]
     return {"criteria": evidence, "partial": partial}
+
+
+# --- Feedback for a day, a week or a month (the "Nhận xét học tập" page) ---------------------------------------
+
+PERIOD_CRITERIA = {
+    "attendance": "Điểm danh trong kỳ",
+    "contest": "Điểm contest OJ trong kỳ",
+    "homework": "Hoàn thành bài tập về nhà",
+    "practice": "Tần suất luyện tập",
+    "progress": "Tiến bộ so với kỳ trước",
+    "history": "Nhận xét của gia sư",
+}
+
+
+def _period_attendance(student, start, last):
+    marks = list(Attendance.objects.filter(student=student, lesson__cancelled_at__isnull=True,
+                                           lesson__date__range=(start, last))
+                 .select_related("lesson").order_by("lesson__date", "lesson__start"))
+    if not marks:
+        return {"level": "none", "text": "Không có buổi học nào trong kỳ."}
+    marked = [mark for mark in marks if mark.status != Attendance.PENDING]
+    if not marked:
+        return {"level": "none", "text": "Các buổi trong kỳ chưa được điểm danh."}
+    present = [mark for mark in marked if mark.status == Attendance.PRESENT]
+    absent = sum(mark.status == Attendance.ABSENT for mark in marked)
+    excused = sum(mark.status == Attendance.EXCUSED for mark in marked)
+    text = f"Có mặt {len(present)}/{len(marked)} buổi đã điểm danh"
+    if absent or excused:
+        text += f" (vắng không phép {absent}, vắng có phép {excused})"
+    topics = list(dict.fromkeys(mark.lesson.topic for mark in present if mark.lesson.topic))
+    if topics:
+        text += ". Nội dung các buổi con có mặt: " + ", ".join(topics)
+    return {"level": _ratio_level(len(present) / len(marked), 0.9, 0.7), "text": text + ".",
+            "present": len(present), "total": len(marked)}
+
+
+def _period_contests(student, start, last):
+    lessons = Lesson.objects.filter(marks__student=student, cancelled_at__isnull=True, date__range=(start, last),
+                                    oj_contests__visible=True).distinct().order_by("date", "start")
+    parts, attempted, problems = [], 0, 0
+    for lesson in lessons:
+        item = _contest(lesson, student)
+        if item["level"] != "none":
+            parts.append(f"Buổi {lesson.date:%d/%m}: {item['text'].rstrip('.')}")
+            attempted += item["attempted"]
+            problems += item["problems"]
+    if not problems:
+        return {"level": "none", "text": "Chưa có bảng điểm contest trong kỳ."}
+    return {"level": _ratio_level(attempted / problems, 1, 0.5), "text": "; ".join(parts) + ".",
+            "attempted": attempted, "problems": problems}
+
+
+def _period_oj(student, start, last):
+    account = getattr(student, "oj_account", None)
+    if not account:
+        missing = {"level": "none", "text": "Con chưa ghép tài khoản OJ."}
+        return {key: dict(missing) for key in ("homework", "practice", "progress")}, False
+    span = (last - start).days + 1
+    before_start, before_end = start - timedelta(days=span), start - timedelta(days=1)
+    try:
+        rows, partial, homework = student_activity(student, account, start, last)
+        before_rows, before_partial, _ = student_activity(student, account, before_start, before_end)
+    except OJError:
+        missing = {"level": "none", "text": "Chưa đọc được lịch sử luyện bài từ OJ."}
+        return {key: dict(missing) for key in ("homework", "practice", "progress")}, True
+    result = {}
+    if homework and homework[1]:
+        done, given = homework
+        result["homework"] = {"level": _ratio_level(done / given, 0.8, 0.5), "done": done, "given": given,
+                              "text": f"Làm đúng {done}/{given} bài về nhà được giao trong kỳ."}
+    else:
+        result["homework"] = {"level": "none", "text": "Không có bài về nhà được giao trong kỳ."}
+    now = chart(rows, "custom", start, last, ALL_WORK)
+    before = chart(before_rows, "custom", before_start, before_end, ALL_WORK)
+    # Same pace as the lesson rubric: 5 of 14 days is good, 2 of 14 is enough.
+    result["practice"] = {"level": _ratio_level(now["days"] / span, 5 / 14, 2 / 14), "days": now["days"],
+                          "text": f"Luyện bài {now['days']}/{span} ngày trong kỳ."}
+    if not now["total"] and not before["total"]:
+        result["progress"] = {"level": "none", "text": "Chưa có bài luyện để so sánh."}
+    else:
+        level = "good" if now["solved"] > before["solved"] else "ok" if now["solved"] == before["solved"] else "weak"
+        result["progress"] = {"level": level, "solved_recent": now["solved"], "solved_before": before["solved"],
+                              "text": f"Làm đúng {now['solved']} bài trong kỳ, so với {before['solved']} bài "
+                                      f"ở {span} ngày liền trước."}
+    return result, partial or before_partial
+
+
+def _period_history(student, start, last):
+    notes = []
+    for item in LessonFeedback.objects.filter(student=student, published_at__isnull=False,
+                                              lesson__date__range=(start, last)).select_related("lesson")[:5]:
+        lines = " ".join(filter(None, [item.achievement, item.difficulty, item.next_step, item.tutor_note]))
+        notes.append(f"Buổi {item.lesson.date:%d/%m}: {lines}")
+    previous = student.period_feedback.filter(start__lt=start).exclude(achievement="", tutor_note="").order_by(
+        "-start", "-pk").first()
+    if previous:
+        lines = " ".join(filter(None, [previous.achievement, previous.difficulty, previous.next_step,
+                                       previous.tutor_note]))
+        notes.append(f"{previous.label} (kỳ trước): {lines}")
+    if not notes:
+        return {"level": "none", "text": "Chưa có nhận xét sau buổi học trong kỳ hay nhận xét kỳ trước."}
+    return {"level": "has", "text": " | ".join(notes)[:1500]}
+
+
+def collect_period_evidence(student, start, end, today=None):
+    """Truy xuất số liệu của một học sinh trong một ngày, một tuần hoặc một tháng (tính đến hôm nay)."""
+    last = min(end, today or timezone.localdate())
+    oj, partial = _period_oj(student, start, last)
+    criteria = {
+        "attendance": _period_attendance(student, start, last), "contest": _period_contests(student, start, last),
+        "homework": oj["homework"], "practice": oj["practice"], "progress": oj["progress"],
+        "history": _period_history(student, start, last),
+    }
+    for key, item in criteria.items():
+        item["label"] = PERIOD_CRITERIA[key]
+        item["level_label"] = LEVELS[item["level"]]
+    return {"criteria": criteria, "partial": partial, "start": start, "last": last}
+
+
+def build_period_prompt(student, period, evidence):
+    start, last = evidence["start"], evidence["last"]
+    lines = [f"Kỳ nhận xét: {period_label(period, start)}, số liệu từ {start:%d/%m} đến {last:%d/%m/%Y}."]
+    # Without data, only say so: the reason ("not linked to OJ") is for the tutor, not advice for parents.
+    lines += [f"- {item['label']}: không có dữ liệu, không nhắc tới." if item["level"] == "none" else
+              f"- {item['label']} [{item['level_label']}]: {item['text']}" for item in evidence["criteria"].values()]
+    if evidence["partial"]:
+        lines.append("Lưu ý: dữ liệu OJ chưa đầy đủ, hãy viết thận trọng.")
+    return _anonymize("\n".join(lines), student)
+
+
+def draft_period(student, period, start, end):
+    """Gemini draft for a day, week or month. Returns (draft, evidence); raises FeedbackError."""
+    evidence = collect_period_evidence(student, start, end)
+    # With nothing measured in the period, a draft can only be filler (seen 11/12/2026: "con đã nỗ lực ...").
+    if all(item["level"] == "none" for key, item in evidence["criteria"].items() if key != "history"):
+        raise FeedbackError("Kỳ này chưa có số liệu để Gemini dựa vào: các buổi trong kỳ chưa được điểm danh và "
+                            "chưa có kết quả luyện bài. Hãy điểm danh các buổi, chọn kỳ khác, hoặc tự viết nhận xét.")
+    return ask_gemini(build_period_prompt(student, period, evidence), system=PERIOD_SYSTEM), evidence
 
 
 @lru_cache(maxsize=4)
@@ -194,17 +334,28 @@ def _anonymize(text, student):
     return text
 
 
-SYSTEM = (
-    "Bạn là trợ lý viết bản nháp nhận xét của gia sư lập trình gửi phụ huynh sau một buổi học. "
+RULES = (
     "Viết tiếng Việt, gọi học sinh là \"con\", giọng ấm áp, cụ thể, tôn trọng. "
     "Chỉ dùng số liệu và tiêu chí được cung cấp; không bịa số liệu, không suy đoán thái độ hay hoàn cảnh gia đình. "
     "Chỉ nói con tiến bộ hoặc đã khắc phục chỗ vướng cũ khi số liệu cho thấy trực tiếp điều đó; "
     "điểm của một buổi chưa đủ để kết luận con tiến bộ. "
     "Không xưng thầy, cô hay em; khi cần nhắc người dạy thì gọi là \"gia sư\". "
     "Tiêu chí ở mức \"Chưa có dữ liệu\" thì bỏ qua, không nhắc tới. "
+    "Không khen hay chê chung chung (như \"con đã nỗ lực\") khi số liệu không cho thấy điều đó. "
+)
+SYSTEM = (
+    "Bạn là trợ lý viết bản nháp nhận xét của gia sư lập trình gửi phụ huynh sau một buổi học. " + RULES +
     "Trả về JSON với bốn trường: achievement (con đã làm được gì), difficulty (con còn vướng ở đâu), "
     "next_step (trước buổi tới con cần làm gì) — mỗi trường một câu, tối đa 200 ký tự; "
     "note (tối đa 3 câu nhận xét thêm cho phụ huynh)."
+)
+PERIOD_SYSTEM = (
+    "Bạn là trợ lý viết bản nháp nhận xét của gia sư lập trình gửi phụ huynh, tổng kết việc học của con trong "
+    "một ngày, một tuần hoặc một tháng. " + RULES +
+    "Nếu con đi học đều thì ghi nhận; nếu con vắng nhiều thì nhắc nhẹ để phụ huynh cùng theo dõi. "
+    "Trả về JSON với bốn trường: achievement (trong kỳ con đã làm được gì), difficulty (con còn vướng ở đâu), "
+    "next_step (trong kỳ tới con cần làm gì) — mỗi trường một câu, tối đa 200 ký tự; "
+    "note (tối đa 3 câu tổng kết thêm cho phụ huynh)."
 )
 
 
@@ -212,7 +363,9 @@ def build_prompt(lesson, student, evidence):
     rubric = retrieve_rubric(evidence)
     lines = [f"Buổi học ngày {lesson.date:%d/%m/%Y}" + (f", nội dung: {lesson.topic}." if lesson.topic else ".")]
     for key, item in evidence["criteria"].items():
-        lines.append(f"- {item['label']} [{item['level_label']}]: {item['text']}")
+        # Without data, only say so: the reason ("not linked to OJ") is for the tutor, not advice for parents.
+        text = "không có dữ liệu" if item["level"] == "none" else item["text"]
+        lines.append(f"- {item['label']} [{item['level_label']}]: {text}")
         if rubric[key]:
             lines.append(f"  Hướng dẫn của trung tâm: {rubric[key]}")
     if evidence["partial"]:
@@ -231,14 +384,25 @@ def api_key():
 
 def _http_error_message(error, model):
     """Turn a Gemini HTTP error into a concrete next step for the tutor."""
-    reasons, message = [], ""
+    reasons, message, quotas = [], "", []
     try:
         detail = json.loads(error.read() or b"{}").get("error", {})
         reasons.append(detail.get("status", ""))
         reasons += [item.get("reason", "") for item in detail.get("details", []) if isinstance(item, dict)]
         message = str(detail.get("message", ""))[:200]
+        quotas = [violation for item in detail.get("details", []) if isinstance(item, dict)
+                  and "QuotaFailure" in str(item.get("@type", "")) for violation in item.get("violations", [])]
     except (OSError, ValueError, AttributeError, TypeError):
         pass
+    daily = next((quota for quota in quotas if "PerDay" in str(quota.get("quotaId", ""))), None)
+    if error.code == 429 and daily:
+        # Seen 11/12/2026: the free tier allows 20 requests a day for each model, counted per model.
+        return (f"Đã hết lượt gọi Gemini miễn phí trong ngày của mô hình {model} (tối đa "
+                f"{daily.get('quotaValue', '?')} lượt mỗi ngày). Hạn mức tính riêng cho từng mô hình: đổi "
+                "GDG_GEMINI_MODEL trong tệp .env (ví dụ gemini-3.5-flash-lite), thử lại vào ngày mai, "
+                "hoặc bật thanh toán trong Google AI Studio.")
+    if error.code == 429 and quotas:
+        return "Gọi Gemini quá dày trong một phút. Chờ khoảng một phút rồi thử lại."
     google = f" Google báo: {message}" if message else ""
     if "API_KEY_INVALID" in reasons or error.code == 401:
         # Since mid-2026 AI Studio issues keys that start with "AQ."; older keys start with "AIza".
@@ -255,14 +419,14 @@ def _http_error_message(error, model):
     return "Gemini đang gặp lỗi. Vui lòng thử lại sau."
 
 
-def ask_gemini(prompt):
+def ask_gemini(prompt, system=SYSTEM):
     key = api_key()
     if not key:
         raise FeedbackError("Chưa cấu hình khóa Gemini (GEMINI_API_KEY trong tệp .env). Bạn vẫn có thể tự viết nhận xét.")
     model = config("GDG_GEMINI_MODEL", DEFAULT_MODEL)
     text = {"type": "STRING"}
     body = {
-        "systemInstruction": {"parts": [{"text": SYSTEM}]},
+        "systemInstruction": {"parts": [{"text": system}]},
         "contents": [{"role": "user", "parts": [{"text": prompt}]}],
         "generationConfig": {
             # Thinking tokens count toward maxOutputTokens: with 800 the JSON came back cut off (11/12/2026).

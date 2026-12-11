@@ -35,7 +35,7 @@
         <span class="parent-icon">{% include "icon.html" with icon="document" %}</span>
         <div>
           <h2 id="parent-feedback-title">Nhận xét gần nhất</h2>
-          {% if feedback_month %}<p class="parent-muted">Tháng {{ feedback_month|date:"m/Y" }}</p>{% endif %}
+          {% if feedback_label %}<p class="parent-muted">{{ feedback_label }}</p>{% endif %}
         </div>
       </div>
       {% if lesson_feedback %}{% with item=lesson_feedback %}
@@ -53,7 +53,7 @@
       {% for item in feedback %}
       <article class="parent-review">
         <h3>{{ item.author.person.name|default:"Trung tâm" }}</h3>
-        {% if lesson_feedback %}<p class="parent-muted">Nhận xét tháng {{ feedback_month|date:"m/Y" }}</p>{% endif %}
+        {% if lesson_feedback %}<p class="parent-muted">{{ feedback_label }}</p>{% endif %}
         {% if item.achievement or item.difficulty or item.next_step %}
         <dl class="parent-feedback-lines">
           {% if item.achievement %}<div><dt>Con đã làm được gì?</dt><dd>{{ item.achievement }}</dd></div>{% endif %}

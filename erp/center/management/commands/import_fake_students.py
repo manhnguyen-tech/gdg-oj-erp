@@ -8,7 +8,7 @@ from django.core.management import BaseCommand, CommandError
 from django.db import connection, transaction
 
 from center.classroom_ops import create_lessons
-from center.models import Attendance, Classroom, Enrollment, Lesson, MonthlyFeedback, Person, PARENT, STUDENT, TUTOR
+from center.models import Attendance, Classroom, Enrollment, Lesson, Person, StudentFeedback, PARENT, STUDENT, TUTOR
 
 DEMO_NOTE = "Lớp demo: dữ liệu GIẢ nhập từ bảng public.students trên Supabase."
 # Fictional tutor, weekday offset from the data date (so the three classes fall on different days),
@@ -86,7 +86,7 @@ def import_students(rows, author, seed=20261211):
                     marks.append(mark)
                 if row["last_tutor_note"]:
                     month = (as_of.replace(day=1) - timedelta(days=1)).replace(day=1)
-                    MonthlyFeedback.objects.create(student=student, author=author, month=month,
+                    StudentFeedback.objects.create(student=student, author=author, period="month", start=month,
                                                    tutor_note=row["last_tutor_note"])
             Attendance.objects.bulk_update(marks, ["status"])
     return len(names), len(rows), lesson_count

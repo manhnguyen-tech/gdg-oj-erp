@@ -12,9 +12,9 @@
       {% include "brand_art.html" with art_icon="document" %}
     </div>
     <section class="feedback-summary" aria-labelledby="feedback-title">
-      <h2 id="feedback-title">Nhận xét tháng {{ feedback_month|date:"m/Y" }}</h2>
+      <h2 id="feedback-title">Nhận xét của gia sư</h2>
       {% if not has_summary %}
-        {% if not feedback %}<p>Gia sư chưa công bố nhận xét tháng này.</p>{% endif %}
+        {% if not feedback %}<p>Gia sư chưa công bố nhận xét trong khoảng thời gian này.</p>{% endif %}
         {% if total and not partial %}
           <p class="practice-dates">Theo bài luyện từ {{ first|date:"d/m/Y" }} đến {{ end|date:"d/m/Y" }}</p>
         {% endif %}
@@ -26,7 +26,7 @@
       {% endif %}
       {% for item in feedback %}
         <article>
-          <h3 class="feedback-author">{{ item.author.person.name|default:"Trung tâm" }}</h3>
+          <h3 class="feedback-author">{{ item.author.person.name|default:"Trung tâm" }} · {{ item.label }}</h3>
           {% if item.achievement %}
           <dl class="feedback-lines">
             <div><dt>Con đã làm được gì?</dt><dd>{{ item.achievement }}</dd></div>
@@ -40,7 +40,7 @@
           {% if item.ai_note %}<details class="practice-info"><summary>Nhận xét của AI</summary><p>{{ item.ai_note|linebreaksbr }}</p></details>{% endif %}
         </article>
       {% endfor %}
-      {% if role == 'admin' %}<a href="{% url 'feedback_edit' student.pk %}?month={{ feedback_month|date:'Y-m' }}">Viết nhận xét</a>{% endif %}
+      {% if role == 'admin' %}<a href="{% url 'feedback_edit' student.pk %}?period=month&amp;month={{ end|date:'Y-m' }}">Viết nhận xét</a>{% endif %}
     </section>
     {% if lesson_feedback %}
     <section class="feedback-summary" aria-labelledby="lesson-feedback-title">

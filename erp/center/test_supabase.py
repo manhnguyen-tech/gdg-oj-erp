@@ -7,7 +7,7 @@ from django.test import SimpleTestCase, TestCase
 
 from config.database import postgres_settings
 from .management.commands.import_fake_students import import_students
-from .models import Attendance, Classroom, Enrollment, Lesson, MonthlyFeedback, Person, PARENT, STUDENT, TUTOR
+from .models import Attendance, Classroom, Enrollment, Lesson, Person, StudentFeedback, PARENT, STUDENT, TUTOR
 from .postgres import lock_down_schema, prepare_schema
 
 
@@ -73,9 +73,9 @@ class ImportFakeStudentsTests(TestCase):
         # (Classes outside the known three are placed 3 days before the data date: first lesson 13/10.)
         self.assertEqual(Enrollment.objects.get(student__name="Học Sinh C").joined_on, date(2026, 10, 13))
 
-        note = MonthlyFeedback.objects.get()
-        self.assertEqual((note.student, note.month, note.tutor_note, note.author),
-                         (student, date(2026, 11, 1), "Con cần luyện đều hơn.", self.admin))
+        note = StudentFeedback.objects.get()
+        self.assertEqual((note.student, note.period, note.start, note.tutor_note, note.author),
+                         (student, "month", date(2026, 11, 1), "Con cần luyện đều hơn.", self.admin))
 
     def test_refuses_a_second_import(self):
         import_students(self.rows, self.admin)
