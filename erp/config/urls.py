@@ -5,7 +5,7 @@ from django.contrib.auth.views import LoginView, LogoutView
 from django.http import FileResponse, Http404
 from django.urls import path
 
-from center import oj_views, practice, views
+from center import feedback_ai, oj_views, practice, views
 
 assets = settings.BASE_DIR / "assets"
 asset_types = {".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png",
@@ -26,6 +26,7 @@ urlpatterns = [
     path("students/<int:pk>/report/", practice.report, name="practice_report"),
     path("students/<int:pk>/oj/", oj_views.account, name="student_oj"),
     path("lessons/<int:pk>/oj/", oj_views.contest, name="lesson_oj"),
+    path("lessons/<int:pk>/feedback/<int:student_id>/", feedback_ai.lesson_feedback, name="lesson_feedback"),
     path("assets/<str:name>", asset),
     path("dang-nhap/", LoginView.as_view(template_name="login.html", redirect_authenticated_user=True), name="login"),
     path("dang-xuat/", LogoutView.as_view(), name="logout"),

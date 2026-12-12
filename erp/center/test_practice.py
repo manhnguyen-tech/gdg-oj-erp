@@ -16,9 +16,9 @@ class PracticeReportTests(TestCase):
     def test_parent_home_prioritizes_latest_written_feedback_and_recent_lessons(self, read):
         now = timezone.make_aware(datetime(2026, 12, 10, 12))
         author = User.objects.create_user("reviewer")
-        self.child.monthly_feedback.create(author=author, month=date(2026, 11, 1),
+        self.child.period_feedback.create(author=author, start=date(2026, 11, 1),
                                            achievement="Tự viết vòng lặp.", next_step="Làm thêm một bài.")
-        self.child.monthly_feedback.create(author=author, month=date(2026, 12, 1), ai_note="Tóm tắt máy")
+        self.child.period_feedback.create(author=author, start=date(2026, 12, 1), ai_note="Tóm tắt máy")
         room = self.lesson.classroom
         self.child.enrollments.create(classroom=room, joined_on=date(2026, 12, 1))
         self.child.marks.filter(lesson=self.lesson).update(status=Attendance.PRESENT)
@@ -69,7 +69,7 @@ class PracticeReportTests(TestCase):
         tutor.user = User.objects.create_user("assigned")
         tutor.save()
         month = timezone.localdate().replace(day=1)
-        record = self.child.monthly_feedback.create(author=tutor.user, month=month, tutor_note="Ghi chú cũ")
+        record = self.child.period_feedback.create(author=tutor.user, start=month, tutor_note="Ghi chú cũ")
         edit = reverse("feedback_edit", args=[self.child.pk])
         self.assertContains(self.client.get(self.url), "Ghi chú cũ")
         self.assertEqual(self.client.post(edit, {"action": "publish"}).status_code, 403)

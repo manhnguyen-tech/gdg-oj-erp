@@ -1,8 +1,5 @@
 from collections import defaultdict
 from calendar import Calendar, monthrange
-import json
-import os
-from urllib.request import Request, urlopen
 from datetime import date, datetime, time, timedelta
 from urllib.parse import urlencode
 
@@ -13,7 +10,8 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 
 from .access import allow, students_for
-from .models import Attendance, Classroom, Lesson, LessonContest, MonthlyFeedback, Person, BillingMonth, PARENT, STUDENT, TUTOR
+from .models import (Attendance, Classroom, FEEDBACK_PERIODS, Lesson, LessonContest, LessonFeedback, Person, BillingMonth,
+                     StudentFeedback, PARENT, STUDENT, TUTOR, period_bounds, period_label)
 from .billing import ledger
 from .oj import OJError, read_object
 
@@ -242,6 +240,11 @@ def next_lesson_for(student, now):
     ).order_by("date", "start", "pk").first()
 
 
+def published_lesson_feedback(student):
+    return LessonFeedback.objects.filter(student=student, published_at__isnull=False).select_related(
+        "lesson__classroom", "author__person")
+
+
 @never_cache
 def parent_dashboard(request):
     children = list(students_for(request.user).order_by("name", "pk"))
@@ -267,16 +270,19 @@ def parent_dashboard(request):
         absent=Count("pk", filter=Q(status__in=(Attendance.ABSENT, Attendance.EXCUSED))),
         pending=Count("pk", filter=Q(status=Attendance.PENDING)),
     )
-    written_feedback = student.monthly_feedback.filter(month__lte=today.replace(day=1)).exclude(
+    written_feedback = student.period_feedback.filter(start__lte=today).exclude(
         achievement="", difficulty="", next_step="", tutor_note="",
-    ).order_by("-month", "-pk")
-    feedback_month = written_feedback.values_list("month", flat=True).first()
+    ).order_by("-start", "-pk")
+    # Show the most recent period that has written feedback (a day, a week or a month), from every tutor.
+    latest = written_feedback.first()
     context.update(
+        lesson_feedback=published_lesson_feedback(student).first(),
         classes=current_classes(student, today), next_lesson=next_lesson_for(student, now),
         recent_start=recent_start, today=today, totals=totals,
         recent_marks=marks.select_related("lesson__classroom").order_by("-lesson__date", "-lesson__start", "-pk")[:3],
-        feedback_month=feedback_month,
-        feedback=written_feedback.filter(month=feedback_month).select_related("author__person") if feedback_month else (),
+        feedback_label=latest.label if latest else "",
+        feedback=(written_feedback.filter(period=latest.period, start=latest.start).select_related("author__person")
+                  if latest else ()),
     )
     return render(request, "parent_dashboard.html", context)
 
@@ -327,10 +333,15 @@ def report(request, pk):
             context["message"] = "Hãy chọn đủ hai ngày. Ngày kết thúc phải từ ngày bắt đầu đến hôm nay."
             end = today
     context["end"] = end
-    context["feedback_month"] = end.replace(day=1)
-    feedback = list(student.monthly_feedback.filter(month=end.replace(day=1)).select_related("author__person").order_by("pk"))
+    # Feedback of any period (day, week, month) that overlaps the report's date range, newest first.
+    feedback = [item for item in student.period_feedback.filter(start__lte=end).select_related("author__person")
+                .order_by("-start", "-pk") if start is None or item.end >= start][:12]
     context["feedback"] = sorted(feedback, key=lambda item: not item.achievement)
     context["has_summary"] = any(item.achievement for item in feedback)
+    lesson_feedback = published_lesson_feedback(student).filter(lesson__date__lte=end)
+    if start:
+        lesson_feedback = lesson_feedback.filter(lesson__date__gte=start)
+    context["lesson_feedback"] = lesson_feedback[:10]
     if "message" in context:
         return render(request, "practice.html", context)
     account = getattr(student, "oj_account", None)
@@ -351,48 +362,46 @@ def feedback_edit(request, pk):
     student = get_object_or_404(students_for(request.user), pk=pk)
     today = timezone.localdate()
     data = request.POST if request.method == "POST" else request.GET
+    period = data.get("period", "month")
+    page = {"student": student, "title": "Nhận xét học tập", "periods": FEEDBACK_PERIODS, "period": period,
+            "today": today}
     try:
-        month = date.fromisoformat(data.get("month", today.strftime("%Y-%m")) + "-01")
-        if month > today:
+        if period not in dict(FEEDBACK_PERIODS):
+            raise ValueError
+        # A month comes as YYYY-MM (older links use only ?month=); a day or a week comes as any date in it.
+        day = date.fromisoformat(data.get("month", today.strftime("%Y-%m")) + "-01" if period == "month"
+                                 else data.get("date", today.isoformat()))
+        start, end = period_bounds(period, day)
+        if start > today:
             raise ValueError
     except ValueError:
-        return render(request, "feedback_edit.html", {"student": student, "error": "Tháng nhận xét chưa hợp lệ."}, status=400)
-    record = MonthlyFeedback.objects.filter(student=student, author=request.user, month=month)
+        return render(request, "feedback_edit.html", {**page, "period": "month", "error": "Kỳ nhận xét chưa hợp lệ."},
+                      status=400)
+    label = period_label(period, start)
+    if period == "month":
+        # The day/week tabs then open on today (current month) or on the month's last week (a past month).
+        day = min(end, today)
+    page.update(day=day, start=start, end=end, label=label)
+    record = StudentFeedback.objects.filter(student=student, author=request.user, period=period, start=start)
     previous = record.first()
     tutor = data.get("tutor_note", previous.tutor_note if previous else "").strip()
     ai = data.get("ai_note", previous.ai_note if previous else "").strip()
     summary = {key: data.get(key, getattr(previous, key, "")).strip()
                for key in ("achievement", "difficulty", "next_step")}
+    # Imported here because feedback_ai imports this module.
+    from .feedback_ai import FeedbackError, api_key, draft_period
     error = ""
     saved = False
+    evidence = None
     if request.method == "POST":
         if data.get("action") == "generate":
-            model = os.environ.get("GDG_FEEDBACK_MODEL")
-            account = getattr(student, "oj_account", None)
-            if not model:
-                error = "Chưa cấu hình mô hình AI cục bộ. Bạn vẫn có thể công bố nhận xét của mình."
-            elif not account:
-                error = "Học sinh chưa liên kết tài khoản luyện bài."
-            else:
-                try:
-                    end = min(today, (month.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1))
-                    rows, partial, _ = student_activity(student, account, month, end)
-                    facts = {}
-                    for kind in ("classwork", "homework", "independent"):
-                        stats = chart(rows, "month", month, end, {kind})
-                        facts[kind] = {key: stats[key] for key in ("days", "solved", "total")}
-                    prompt = ("Viết tối đa 2 câu tiếng Việt cho phụ huynh, dựa đúng số liệu tháng. "
-                              "classwork là trên lớp, homework là về nhà, independent là tự làm thêm. "
-                              "days là số ngày luyện, solved/total là bài đúng/bài đã thử. "
-                              "Không cộng các nhóm, không suy đoán thái độ. " + json.dumps(facts))
-                    if partial:
-                        prompt += " Dữ liệu chưa đủ, hãy nêu rõ."
-                    payload = json.dumps({"model": model, "prompt": prompt, "stream": False}).encode()
-                    with urlopen(Request("http://127.0.0.1:11434/api/generate", data=payload,
-                                         headers={"Content-Type": "application/json"}), timeout=60) as response:
-                        ai = json.load(response)["response"].strip()[:2000]
-                except (OJError, OSError, ValueError, KeyError, AttributeError):
-                    error = "Chưa tạo được nhận xét AI. Vui lòng thử lại."
+            # Gemini drafts the three lines and the AI note from this period's data; the tutor's own note is kept.
+            try:
+                draft, evidence = draft_period(student, period, start, end)
+                summary = {key: draft[key] for key in ("achievement", "difficulty", "next_step")}
+                ai = draft["tutor_note"]
+            except FeedbackError as exc:
+                error = str(exc)
         elif data.get("action") == "publish":
             if max(len(ai), len(tutor)) > 2000:
                 error = "Mỗi nhận xét tối đa 2.000 ký tự."
@@ -401,10 +410,12 @@ def feedback_edit(request, pk):
             elif any(summary.values()) and not all(summary.values()):
                 error = "Hãy điền đủ ba dòng để công bố nhận xét nhanh."
             elif tutor or ai or all(summary.values()):
-                MonthlyFeedback.objects.update_or_create(student=student, author=request.user, month=month,
-                                                        defaults={"tutor_note": tutor, "ai_note": ai, **summary})
+                StudentFeedback.objects.update_or_create(student=student, author=request.user, period=period,
+                                                         start=start,
+                                                         defaults={"tutor_note": tutor, "ai_note": ai, **summary})
                 saved = True
             else:
                 error = "Hãy nhập nội dung trước khi công bố."
-    return render(request, "feedback_edit.html", {"student": student, "month": month, "tutor_note": tutor,
-                  "ai_note": ai, **summary, "error": error, "saved": saved, "title": "Nhận xét học tập"})
+    return render(request, "feedback_edit.html", {**page, "tutor_note": tutor, "ai_note": ai, **summary,
+                                                  "error": error, "saved": saved, "evidence": evidence,
+                                                  "has_key": bool(api_key())})
